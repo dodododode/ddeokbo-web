@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FBF4E8">
+<title>떡보의하루 배송일지</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#FBF4E8;color:#3E2A21}
+body{font-family:'Gowun Dodum','Noto Sans KR',-apple-system,sans-serif;font-size:18px;line-height:1.5;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.55;cursor:not-allowed}
+.hidden{display:none!important}
+.wrap{max-width:520px;margin:0 auto;padding:24px 16px calc(32px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:18px;min-height:100vh}
+h1,h2,.jua{font-family:'Jua',sans-serif;font-weight:400;margin:0}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:0 4px}
+.top .brand{font-size:30px;line-height:1.2}
+.ghost{min-height:48px;padding:0 16px;border-radius:14px;border:1.5px solid #D9C4A3;background:transparent;color:#5E4A3D;font-size:16px}
+.btn{min-height:58px;border-radius:16px;border:0;font-size:18px;display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center;padding:0 8px}
+.big{min-height:64px;border-radius:999px;border:0;background:#A8412A;color:#fff;font-family:'Jua',sans-serif;font-size:22px;box-shadow:0 10px 20px rgba(168,65,42,.28)}
+.outline{min-height:52px;border-radius:999px;border:1.5px solid #4F7040;background:transparent;color:#3F5F32;font-size:17px}
+.card{background:#FFFDF8;border:1.5px solid #EBDCC4;border-radius:26px;padding:20px;display:flex;flex-direction:column;gap:14px;box-shadow:0 8px 18px rgba(110,70,40,.08)}
+.sheetcard{background:#FFFDF8;border:1.5px solid #EBDCC4;border-radius:26px;padding:20px;display:flex;flex-direction:column;gap:18px}
+label,.lbl{font-size:18px;font-weight:700}
+.field{display:flex;flex-direction:column;gap:8px}
+input,select,textarea{width:100%;min-height:56px;padding:0 16px;border:1.5px solid #D9C4A3;border-radius:16px;background:#fff;font-size:18px}
+textarea{padding:14px 16px;min-height:84px;line-height:1.4;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:3px solid rgba(168,65,42,.28);border-color:#A8412A}
+.hint{font-size:16px;color:#5E4A3D}
+.seg{display:grid;gap:8px}
+.seg.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.seg.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.seg button{min-height:56px;border-radius:16px;border:1.5px solid #D9C4A3;background:#fff;color:#3E2A21;font-size:18px}
+.seg button.on{border-color:transparent;background:#A8412A;color:#fff}
+.seg.green button.on{background:#4F7040}
+.msg{display:none;padding:12px 14px;border-radius:14px;font-size:17px;white-space:pre-wrap}
+.msg.show{display:block}.msg.err{background:#FBE3DD;color:#8A2A18}.msg.ok{background:#E7F0DC;color:#3F5F32}
+.hero{background:#F6E2B8;border-radius:24px;padding:20px 22px;display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.hero .n{font-family:'Jua',sans-serif;font-size:44px;line-height:1;color:#A8412A}
+.hero small{font-size:18px;color:#5A3F12}
+.datebar{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:8px;align-items:center}
+.datebar button{min-height:48px;padding:0;border-radius:14px;border:1.5px solid #D9C4A3;background:#FFFDF8;font-size:22px}
+.datebar input{display:block;width:100%;min-width:0;max-width:100%;min-height:48px;height:48px;padding:0 8px;font-size:17px;text-align:center;-webkit-appearance:none;appearance:none;overflow:hidden}
+.datebar input::-webkit-date-and-time-value{text-align:center;min-width:0}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tabs button{min-height:56px;border-radius:16px;border:1.5px solid #D9C4A3;background:#FFFDF8;font-size:18px}
+.tabs button.on{background:#A8412A;border-color:transparent;color:#fff}
+.head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.when{font-family:'Jua',sans-serif;font-size:26px;color:#A8412A}
+.pill{padding:6px 12px;border-radius:999px;font-size:16px;white-space:nowrap}
+.pill.ok{background:#E7F0DC;color:#3F5F32}.pill.warn{background:#FBE3DD;color:#A8412A}
+.name{font-size:24px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.addr{font-size:18px;line-height:1.55;overflow-wrap:anywhere}
+.note{font-size:18px;line-height:1.5;background:#FBF4E8;border-radius:14px;padding:10px 14px;overflow-wrap:anywhere;white-space:pre-wrap}
+.money{display:flex;justify-content:space-between;align-items:center;background:#FBE3DD;border-radius:14px;padding:12px 14px}
+.money b{font-family:'Jua',sans-serif;font-weight:400;font-size:26px;color:#A8412A}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:2px}
+.phone{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:60px;padding:0 18px;border-radius:16px;border:0;background:#F3C9C0;color:#7E2B1A;font-size:24px;font-weight:700}
+.phone small{font-size:15px;font-weight:400}
+.b-call{background:#F3C9C0;color:#7E2B1A}.b-map{background:#E7F0DC;color:#3F5F32}.b-done{background:#4F7040;color:#fff}
+.mv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mv button{min-height:52px;border-radius:14px;border:1.5px solid #D9C4A3;background:#fff;font-size:17px}
+.mv .del{border-color:#E3B2A6;color:#A8412A}
+.donerow{display:flex;align-items:center;gap:12px;background:#F1EADB;border-radius:20px;padding:14px 16px}
+.donerow .ck{width:32px;height:32px;border-radius:50%;background:#4F7040;color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.donerow .t{flex:1;min-width:0;color:#5E4A3D;overflow-wrap:anywhere}
+.donerow button{min-height:48px;padding:0 14px;border-radius:12px;border:1.5px solid #D9C4A3;background:transparent;font-size:16px}
+.card.focus{outline:4px solid #E9B857;outline-offset:2px;box-shadow:0 0 0 8px rgba(233,184,87,.28),0 8px 18px rgba(110,70,40,.12)}
+.resume{min-height:60px;border-radius:18px;border:0;background:#E9B857;color:#3E2A21;font-size:19px;font-weight:700;padding:10px 16px;text-align:left;overflow-wrap:anywhere}
+.empty{text-align:center;color:#5E4A3D;padding:30px 10px;font-size:19px}
+.bottom{margin-top:auto;display:flex;flex-direction:column;gap:10px;padding-top:8px}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.chip{display:inline-block;padding:10px 22px;border-radius:999px;background:#F3C9C0;border:2.5px solid #A8412A;font-family:'Jua',sans-serif;font-size:22px;color:#7E2B1A}
+#overlay{position:fixed;inset:0;z-index:50;background:rgba(40,25,15,.5);display:none;align-items:flex-end;justify-content:center;padding:16px}
+#overlay.open{display:flex}
+#overlay .box{width:min(100%,440px);background:#FFFDF8;border-radius:26px;padding:22px;display:flex;flex-direction:column;gap:10px}
+#overlay .num{text-align:center;font-size:22px;font-weight:700;margin-bottom:6px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;max-width:90%;padding:14px 22px;border-radius:999px;background:#3E2A21;color:#fff;font-size:18px;display:none;text-align:center}
+#toast.show{display:block}
+</style>
+</head>
+<body>
+
+<!-- 로그인 -->
+<main id="authView" class="wrap hidden" style="padding-top:56px;gap:32px">
+<div style="display:flex;flex-direction:column;align-items:center;gap:16px;padding-top:24px;text-align:center">
+<span class="chip">김유식님을 위한 어플</span>
+<div><div style="font-size:18px;color:#5E4A3D">떡보의하루</div><h1 style="font-size:44px;line-height:1.15">배송일지</h1></div>
+</div>
+<div class="card" style="gap:18px;border-radius:28px">
+<div class="field"><label for="email">이메일</label><input id="email" type="email" inputmode="email" autocomplete="email" placeholder="example@email.com"></div>
+<div class="field"><label for="password">비밀번호</label><input id="password" type="password" autocomplete="current-password" placeholder="6자 이상"></div>
+<button id="loginBtn" class="big" type="button">로그인</button>
+<div id="authMsg" class="msg" role="status"></div>
+</div>
+</main>
+
+<!-- 목록 -->
+<main id="listView" class="wrap hidden">
+<div class="top">
+<div><div class="brand jua">떡보의하루</div><div id="dateLabel" style="font-size:18px;color:#5E4A3D"></div></div>
+<button id="logoutBtn" class="ghost" type="button">로그아웃</button>
+</div>
+<div class="datebar">
+<button id="prevDay" type="button" aria-label="전날">‹</button>
+<input id="viewDate" type="date" aria-label="배송 날짜">
+<button id="nextDay" type="button" aria-label="다음날">›</button>
+</div>
+<button id="resume" class="resume hidden" type="button"></button>
+<div class="hero"><small>남은 배송</small><div><span id="remainN" class="n">0</span><span style="font-size:22px;color:#5A3F12;margin-left:4px">건</span></div></div>
+<div class="tabs" id="tabs">
+<button type="button" data-f="remaining" class="on">남은 것</button>
+<button type="button" data-f="done">완료</button>
+<button type="button" data-f="all">전체</button>
+</div>
+<div id="listMsg" class="msg" role="status"></div>
+<div id="orders" style="display:flex;flex-direction:column;gap:18px"></div>
+<div class="bottom">
+<div class="row2">
+<button id="autoBtn" class="outline" type="button">순서 자동 정리</button>
+<button id="editBtn" class="outline" type="button">순서 바꾸기·삭제</button>
+</div>
+<button id="newBtn" class="big" type="button">+ 배송 등록하기</button>
+</div>
+</main>
+
+<!-- 등록 -->
+<main id="formView" class="wrap hidden">
+<div class="top" style="align-items:center;justify-content:flex-start;gap:12px">
+<button id="backBtn" class="ghost" type="button">← 뒤로</button>
+<h2 style="font-size:28px">배송 등록</h2>
+</div>
+<form id="orderForm" style="display:flex;flex-direction:column;gap:20px;flex:1" novalidate>
+<div class="sheetcard">
+<div class="field"><label for="fDate">배송 날짜</label><input id="fDate" type="date" required></div>
+<div class="field"><label for="fName">받는 분</label><input id="fName" type="text" maxlength="100" placeholder="예: 김○○ 고객님" autocomplete="off"></div>
+<div class="field"><label for="fAddr">배송 주소</label><textarea id="fAddr" maxlength="500" placeholder="길 안내에서 찾을 수 있는 주소까지만"></textarea></div>
+<div class="field"><label for="fMemo">동·호수 / 배송 메모</label><textarea id="fMemo" maxlength="500" placeholder="예: 101동 1203호, 공동현관 1234"></textarea></div>
+<div class="field"><label for="fTel">전화번호</label><input id="fTel" type="tel" inputmode="numeric" maxlength="14" autocomplete="tel" placeholder="010-0000-0000"><div class="hint">안심번호(0505-0000-0000)도 입력할 수 있어요</div></div>
+</div>
+<div class="sheetcard">
+<div class="field"><div class="lbl">희망 시간</div>
+<div class="seg c3" data-group="time"><button type="button" data-v="morning" class="on">오전</button><button type="button" data-v="afternoon">오후</button><button type="button" data-v="specific">시간 지정</button></div></div>
+<div id="specificField" class="field hidden"><label for="fSpecific">몇 시에 가나요</label><select id="fSpecific"></select></div>
+<div class="field"><div class="lbl">전달 방식</div>
+<div class="seg c2 green" data-group="delivery"><button type="button" data-v="door" class="on">문 앞 전달</button><button type="button" data-v="direct">직접 전달</button></div></div>
+<div class="field"><div class="lbl">결제</div>
+<div class="seg c2 green" data-group="pay"><button type="button" data-v="completed" class="on">결제완료</button><button type="button" data-v="onsite">현장결제</button></div></div>
+<div class="field"><label for="fAmount">결제 금액</label><input id="fAmount" type="number" inputmode="numeric" min="0" step="1" value="0"></div>
+</div>
+<div class="sheetcard">
+<div class="field"><div class="lbl">가는 순서</div>
+<div class="seg c2" data-group="order"><button type="button" data-v="auto" class="on">자동으로 정리</button><button type="button" data-v="manual">내가 정하기</button></div>
+<div class="hint">자동: 시간과 거리 순으로 알아서 맞춰요</div></div>
+<div id="orderField" class="field hidden"><label for="fPos">몇 번째로 갈까요</label><select id="fPos"></select><div id="posList" class="hint"></div></div>
+</div>
+<div id="formMsg" class="msg" role="status"></div>
+<div class="bottom"><button id="saveBtn" class="big" type="submit">저장하기</button></div>
+</form>
+</main>
+
+<!-- 연락 선택 -->
+<div id="overlay" role="dialog" aria-modal="true" aria-labelledby="ovTitle">
+<div class="box">
+<div id="ovTitle" class="jua" style="font-size:22px;text-align:center">고객 연락</div>
+<div id="ovNum" class="num"></div>
+<a id="ovCall" class="btn b-call" href="#">전화하기</a>
+<a id="ovSms" class="btn b-map" href="#" style="background:#DBE7F7;color:#1F4E8C">메시지 보내기</a>
+<button id="ovCancel" class="btn" type="button" style="background:#F1EADB;color:#3E2A21">닫기</button>
+</div>
+</div>
+<div id="toast" role="status"></div>
+
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+const SUPABASE_URL = "https://vtgmhlhewzbwcejsjcyh.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_PEVpPnsx8FmsqHqqugwFRw_xfp8R0hH";
+const STORE_ADDRESS = "광주광역시 광산구 수완동 떡보의하루 수완점";
+const TABLE = "delivery_orders";
+
+const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+});
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const z = (n) => String(n).padStart(2, "0");
+const ymd = (d) => `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
+const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
+
+let user = null, orders = [], filter = "remaining", editMode = false, busy = false, wantScroll = false;
+const pick = { time: "morning", delivery: "door", pay: "completed", order: "auto" };
+
+/* ---------- 공통 ---------- */
+const MARK_KEY = "ddeokbo_mark";
+function getMark() {
+  try { const m = JSON.parse(localStorage.getItem(MARK_KEY) || "null"); if (m && Date.now() - m.t < 12 * 3600 * 1000) return m; } catch (e) {}
+  return null;
+}
+function setMark(o) { try { localStorage.setItem(MARK_KEY, JSON.stringify({ id: o.id, date: o.delivery_date, t: Date.now() })); } catch (e) {} }
+function clearMark() { try { localStorage.removeItem(MARK_KEY); } catch (e) {} }
+function focusMark() {
+  const mk = getMark(); if (!mk) return;
+  const el = document.querySelector('[data-card="' + String(mk.id).replace(/"/g, "") + '"]');
+  if (el) el.scrollIntoView({ block: "center", behavior: "smooth" });
+}
+function show(id) {
+  ["authView", "listView", "formView"].forEach((v) => $(v).classList.toggle("hidden", v !== id));
+  window.scrollTo(0, 0);
+}
+function msg(el, text, type) {
+  el.textContent = text || "";
+  el.className = "msg" + (text ? " show " + (type === "ok" ? "ok" : "err") : "");
+}
+let toastTimer;
+function toast(text) {
+  const t = $("toast"); t.textContent = text; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+function fmtMoney(v) { return new Intl.NumberFormat("ko-KR").format(Number(v || 0)); }
+function fmtPhone(value) {
+  let d = String(value || "").replace(/\D/g, "");
+  const safe = /^050/.test(d);            // 안심번호 0505 등
+  d = d.slice(0, safe ? 12 : 11);
+  if (safe) {
+    if (d.length <= 4) return d;
+    if (d.length <= 8) return d.slice(0, 4) + "-" + d.slice(4);
+    return d.slice(0, 4) + "-" + d.slice(4, 8) + "-" + d.slice(8);
+  }
+  if (d.length <= 3) return d;
+  if (d.length <= 7) return d.slice(0, 3) + "-" + d.slice(3);
+  if (d.length <= 10) return d.slice(0, 3) + "-" + d.slice(3, 6) + "-" + d.slice(6);
+  return d.slice(0, 3) + "-" + d.slice(3, 7) + "-" + d.slice(7);
+}
+function naverMap(address) { return "https://map.naver.com/p/search/" + encodeURIComponent(String(address || "").trim()); }
+function timeLabel(o) {
+  if (o.time_type === "specific" && o.specific_time) return String(o.specific_time).slice(0, 5);
+  return o.time_type === "morning" ? "오전" : "오후";
+}
+
+/* ---------- 로그인 ---------- */
+function authError(m) {
+  const s = String(m || "");
+  if (/Invalid login credentials/i.test(s)) return "이메일이나 비밀번호가 맞지 않아요.";
+  if (/already registered/i.test(s)) return "이미 가입된 이메일이에요. 로그인해 주세요.";
+  if (/Password should be at least/i.test(s)) return "비밀번호는 6자 이상이어야 해요.";
+  if (/Email not confirmed/i.test(s)) return "이메일 확인이 아직 안 됐어요. 메일함을 확인해 주세요.";
+  return "문제가 생겼어요: " + s;
+}
+function authInputs() {
+  const email = $("email").value.trim(), password = $("password").value;
+  if (!email || !password) { msg($("authMsg"), "이메일과 비밀번호를 입력해 주세요."); return null; }
+  if (password.length < 6) { msg($("authMsg"), "비밀번호는 6자 이상이어야 해요."); return null; }
+  return { email, password };
+}
+async function signIn() {
+  const v = authInputs(); if (!v) return;
+  msg($("authMsg"), ""); setAuthBusy(true);
+  const { error } = await supabase.auth.signInWithPassword(v);
+  setAuthBusy(false);
+  if (error) msg($("authMsg"), authError(error.message));
+}
+function setAuthBusy(b) { $("loginBtn").disabled = b; }
+async function signOut() { await supabase.auth.signOut(); }
+
+/* ---------- 순서 계산 (기존 방식 그대로) ---------- */
+function timeToMinutes(v) {
+  if (!v) return null;
+  const p = String(v).slice(0, 5).split(":").map(Number);
+  if (p.length !== 2 || !Number.isFinite(p[0]) || !Number.isFinite(p[1])) return null;
+  return p[0] * 60 + p[1];
+}
+function timeGroup(o) { if (o.time_type === "specific" && o.specific_time) return 0; return o.time_type === "morning" ? 1 : 2; }
+function timeValue(o) {
+  if (o.time_type === "specific") return timeToMinutes(o.specific_time) ?? 24 * 60;
+  return o.time_type === "morning" ? 12 * 60 : 18 * 60;
+}
+function normAddr(a) {
+  return String(a || "").toLowerCase().replace(/대한민국|광주광역시|광주시/g, " ").replace(/[(),.\-]/g, " ").replace(/\s+/g, " ").trim();
+}
+function addrParts(a) {
+  const n = normAddr(a);
+  return {
+    district: n.match(/[가-힣]+구/)?.[0] || "",
+    hood: n.match(/[가-힣0-9]+동/)?.[0] || "",
+    road: n.match(/[가-힣0-9]+(?:대로|로|길)/)?.[0] || "",
+    nums: (n.match(/\d+/g) || []).map(Number), n
+  };
+}
+function addrDistance(fromA, toA) {
+  const f = addrParts(fromA), t = addrParts(toA);
+  let s = 10000;
+  if (f.district && t.district && f.district === t.district) s -= 3500;
+  if (f.hood && t.hood && f.hood === t.hood) s -= 3800;
+  if (f.road && t.road && f.road === t.road) s -= 1800;
+  if (f.nums.length && t.nums.length) {
+    const gaps = f.nums.flatMap((a) => t.nums.map((b) => Math.abs(a - b)));
+    s += Math.min(Math.min(...gaps), 1000);
+  }
+  if (f.n && t.n) {
+    const set = new Set(f.n.split(" "));
+    s -= t.n.split(" ").filter((w) => set.has(w)).length * 250;
+  }
+  return s;
+}
+const byCreated = (a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0);
+function recommend(list) {
+  const pending = list.filter((o) => o.status !== "done");
+  const done = list.filter((o) => o.status === "done").sort((a, b) => Number(a.sort_order || 0) - Number(b.sort_order || 0));
+  const groups = new Map();
+  pending.forEach((o) => {
+    const g = timeGroup(o), key = g === 0 ? `0-${timeValue(o)}` : String(g);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(o);
+  });
+  const keys = [...groups.keys()].sort((a, b) => {
+    const [ag, at = 0] = a.split("-").map(Number), [bg, bt = 0] = b.split("-").map(Number);
+    return ag !== bg ? ag - bg : at - bt;
+  });
+  const result = []; let cur = STORE_ADDRESS;
+  for (const k of keys) {
+    const rest = [...groups.get(k)];
+    while (rest.length) {
+      rest.sort((a, b) => {
+        const da = addrDistance(cur, a.address), db = addrDistance(cur, b.address);
+        return da !== db ? da - db : byCreated(a, b);
+      });
+      const next = rest.shift(); result.push(next); cur = next.address || cur;
+    }
+  }
+  return [...result, ...done];
+}
+async function saveSequence(list) {
+  const rs = await Promise.all(list.map((o, i) =>
+    supabase.from(TABLE).update({ sort_order: i + 1 }).eq("id", o.id).eq("user_id", user.id)));
+  const bad = rs.find((r) => r.error);
+  if (bad) throw bad.error;
+}
+
+/* ---------- 목록 ---------- */
+function dateLabel(s) {
+  const [y, m, d] = s.split("-").map(Number); const dt = new Date(y, m - 1, d);
+  return `${m}월 ${d}일 ${DAYS[dt.getDay()]}요일`;
+}
+async function load() {
+  if (!user) return;
+  const date = $("viewDate").value;
+  $("dateLabel").textContent = date ? dateLabel(date) : "";
+  msg($("listMsg"), "");
+  $("orders").innerHTML = '<div class="empty">불러오는 중이에요…</div>';
+  const { data, error } = await supabase.from(TABLE).select("*")
+    .eq("user_id", user.id).eq("delivery_date", date)
+    .order("sort_order", { ascending: true }).order("created_at", { ascending: true });
+  if (error) { $("orders").innerHTML = ""; msg($("listMsg"), "목록을 불러오지 못했어요: " + error.message); return; }
+  orders = data || [];
+  render();
+  if (wantScroll) { wantScroll = false; setTimeout(focusMark, 80); }
+}
+function visible() {
+  if (filter === "done") return orders.filter((o) => o.status === "done");
+  if (filter === "remaining") return orders.filter((o) => o.status !== "done");
+  return orders;
+}
+function render() {
+  const remain = orders.filter((o) => o.status !== "done").length;
+  $("remainN").textContent = remain;
+  const mk = getMark();
+  const markOrder = mk ? orders.find((o) => String(o.id) === String(mk.id) && o.status !== "done") : null;
+  const rb = $("resume");
+  if (markOrder) { rb.textContent = "이어서 갈 배송: " + markOrder.customer_name + " · 눌러서 이동"; rb.classList.remove("hidden"); }
+  else rb.classList.add("hidden");
+  document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.f === filter));
+  $("editBtn").textContent = editMode ? "수정 끝내기" : "순서 바꾸기·삭제";
+  const list = visible();
+  if (!list.length) {
+    $("orders").innerHTML = `<div class="empty">${orders.length ? "이 목록에는 배송이 없어요." : "이 날은 등록된 배송이 없어요."}</div>`;
+    return;
+  }
+  let n = 0;
+  $("orders").innerHTML = list.map((o) => {
+    if (o.status === "done") {
+      return `<div class="donerow"><div class="ck"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><div class="t">${esc(o.customer_name)} · ${esc(timeLabel(o))}</div><button type="button" data-a="undo" data-id="${esc(o.id)}">되돌리기</button></div>`;
+    }
+    n += 1;
+    const isFocus = !!markOrder && String(markOrder.id) === String(o.id);
+    const onsite = o.payment_type === "onsite";
+    const noteText = [o.delivery_type === "direct" ? "직접 전달" : "문 앞 전달", o.customer_note].filter(Boolean).join(" · ");
+    return `<div class="card${isFocus ? " focus" : ""}" data-card="${esc(o.id)}">
+<div class="head"><div class="when">${n}번 · ${esc(timeLabel(o))}</div><div class="pill ${onsite ? "warn" : "ok"}">${onsite ? "현장결제" : "결제완료"}</div></div>
+<div class="name">${esc(o.customer_name)}</div>
+<div class="addr">${esc(o.address)}</div>
+<div class="note">${esc(noteText)}</div>
+${onsite ? `<div class="money"><span style="font-size:17px;color:#7E2B1A">받을 금액</span><b>${fmtMoney(o.payment_amount)}원</b></div>` : ""}
+${o.phone
+  ? `<button class="phone" type="button" data-a="call" data-id="${esc(o.id)}" aria-label="${esc(o.phone)} 전화 또는 메시지 선택"><span>${esc(o.phone)}</span><small>전화 · 메시지</small></button>`
+  : `<div class="hint">전화번호가 없어요</div>`}
+<div class="acts">
+<a class="btn b-map" href="${esc(naverMap(o.address))}" target="_blank" rel="noopener" data-a="nav" data-id="${esc(o.id)}">길 안내</a>
+<button class="btn b-done" type="button" data-a="done" data-id="${esc(o.id)}">완료</button>
+</div>
+${editMode ? `<div class="mv"><button type="button" data-a="up" data-id="${esc(o.id)}" aria-label="한 칸 위로">▲ 위로</button><button type="button" data-a="down" data-id="${esc(o.id)}" aria-label="한 칸 아래로">▼ 아래로</button><button type="button" class="del" data-a="del" data-id="${esc(o.id)}">삭제</button></div>` : ""}
+</div>`;
+  }).join("");
+}
+async function setStatus(id, status) {
+  const { error } = await supabase.from(TABLE).update({ status }).eq("id", id).eq("user_id", user.id);
+  if (error) { toast("바꾸지 못했어요: " + error.message); return; }
+  await load();
+}
+async function finishOrder(o) {
+  const pend = orders.filter((x) => x.status !== "done");
+  const i = pend.findIndex((x) => x.id === o.id);
+  const next = pend[i + 1] || pend[i - 1] || null;
+  if (next) setMark(next); else clearMark();
+  wantScroll = true;
+  await setStatus(o.id, "done");
+}
+async function removeOrder(id) {
+  if (!window.confirm("이 배송을 삭제할까요?")) return;
+  const { error } = await supabase.from(TABLE).delete().eq("id", id).eq("user_id", user.id);
+  if (error) { toast("삭제하지 못했어요: " + error.message); return; }
+  const mk = getMark(); if (mk && String(mk.id) === String(id)) clearMark();
+  await load();
+}
+async function move(id, dir) {
+  const list = visible();
+  const i = list.findIndex((o) => String(o.id) === String(id)), j = i + dir;
+  if (i < 0 || j < 0 || j >= list.length) return;
+  const a = orders.findIndex((o) => o.id === list[i].id), b = orders.findIndex((o) => o.id === list[j].id);
+  [orders[a], orders[b]] = [orders[b], orders[a]];
+  try { await saveSequence(orders); } catch (e) { toast("순서를 저장하지 못했어요: " + e.message); }
+  await load();
+}
+async function autoRoute(silent) {
+  if (!orders.length) { if (!silent) toast("정리할 배송이 없어요."); return; }
+  try { await saveSequence(recommend(orders)); if (!silent) toast("시간과 거리 순서로 정리했어요."); }
+  catch (e) { toast("순서를 저장하지 못했어요: " + e.message); }
+  await load();
+}
+function openContact(o) {
+  const digits = String(o.phone || "").replace(/\D/g, "");
+  $("ovNum").textContent = o.phone;
+  $("ovCall").href = "tel:" + digits; $("ovSms").href = "sms:" + digits;
+  $("overlay").classList.add("open");
+}
+
+/* ---------- 등록 ---------- */
+function openForm() {
+  $("orderForm").reset();
+  $("fDate").value = $("viewDate").value || ymd(new Date());
+  $("fAmount").value = "0";
+  Object.assign(pick, { time: "morning", delivery: "door", pay: "completed", order: "auto" });
+  syncSeg(); msg($("formMsg"), "");
+  show("formView");
+}
+function syncSeg() {
+  document.querySelectorAll(".seg").forEach((g) => {
+    g.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === pick[g.dataset.group]));
+  });
+  $("specificField").classList.toggle("hidden", pick.time !== "specific");
+  $("orderField").classList.toggle("hidden", pick.order !== "manual");
+}
+async function refreshPos() {
+  if (pick.order !== "manual") return;
+  const date = $("fDate").value; if (!date) return;
+  $("posList").textContent = "불러오는 중이에요…";
+  const { data, error } = await supabase.from(TABLE).select("*").eq("user_id", user.id).eq("delivery_date", date)
+    .order("sort_order", { ascending: true }).order("created_at", { ascending: true });
+  if (error) { $("posList").textContent = "순서를 불러오지 못했어요."; return; }
+  const pending = (data || []).filter((o) => o.status !== "done");
+  const n = pending.length;
+  $("fPos").innerHTML = Array.from({ length: n + 1 }, (_, i) => `<option value="${i + 1}">${i + 1}번째${i === n ? " (맨 뒤)" : ""}</option>`).join("");
+  $("fPos").value = String(n + 1);
+  $("posList").innerHTML = n
+    ? "지금 순서: " + pending.map((o, i) => `${i + 1}. ${esc(o.customer_name)}`).join(" · ")
+    : "이 날은 아직 등록된 배송이 없어요. 1번째로 들어가요.";
+}
+async function saveOrder(e) {
+  e.preventDefault();
+  if (busy) return;
+  const date = $("fDate").value, name = $("fName").value.trim(), addr = $("fAddr").value.trim();
+  if (!date || !name || !addr) { msg($("formMsg"), "배송 날짜, 받는 분, 배송 주소를 입력해 주세요."); return; }
+  const amount = Math.trunc(Number($("fAmount").value || 0));
+  const row = {
+    user_id: user.id, delivery_date: date, customer_name: name, destination_name: name, address: addr,
+    phone: fmtPhone($("fTel").value), time_type: pick.time,
+    specific_time: pick.time === "specific" ? $("fSpecific").value : null,
+    reminder_minutes: 0, delivery_type: pick.delivery, payment_type: pick.pay,
+    payment_amount: Number.isFinite(amount) && amount > 0 ? amount : 0,
+    payment_status: pick.pay === "completed" ? "done" : "pending",
+    status: "pending", customer_note: $("fMemo").value.trim(),
+    sort_order: (date === $("viewDate").value ? orders.length : 0) + 1
+  };
+  busy = true; $("saveBtn").disabled = true; $("saveBtn").textContent = "저장 중…"; msg($("formMsg"), "");
+  try {
+    const manual = pick.order === "manual";
+    const pos = Number($("fPos").value) || 1;
+    const { data: saved, error } = await supabase.from(TABLE).insert(row).select().single();
+    if (error) throw error;
+    let orderFailed = false;
+    if (manual) {
+      try {
+        const { data: cur, error: e2 } = await supabase.from(TABLE).select("*").eq("user_id", user.id).eq("delivery_date", date)
+          .order("sort_order", { ascending: true }).order("created_at", { ascending: true });
+        if (e2) throw e2;
+        const pending = (cur || []).filter((o) => o.status !== "done" && o.id !== saved.id);
+        const done = (cur || []).filter((o) => o.status === "done");
+        pending.splice(Math.min(Math.max(pos, 1), pending.length + 1) - 1, 0, saved);
+        await saveSequence([...pending, ...done]);
+      } catch (e3) { orderFailed = true; }
+    }
+    $("viewDate").value = date;
+    show("listView"); await load();
+    if (!manual) await autoRoute(true);
+    toast(orderFailed ? "저장은 됐지만 순서를 못 맞췄어요. 목록에서 바꿔 주세요." : manual ? pos + "번째로 저장했어요." : "저장했어요.");
+  } catch (err) {
+    msg($("formMsg"), "저장하지 못했어요: " + err.message);
+  } finally {
+    busy = false; $("saveBtn").disabled = false; $("saveBtn").textContent = "저장하기";
+  }
+}
+
+/* ---------- 연결 ---------- */
+(function init() {
+  $("fSpecific").innerHTML = Array.from({ length: 36 }, (_, i) => {
+    const m = 6 * 60 + i * 30, t = `${z(Math.floor(m / 60))}:${z(m % 60)}`;
+    return `<option value="${t}">${t}</option>`;
+  }).join("");
+  $("viewDate").value = ymd(new Date());
+
+  $("loginBtn").addEventListener("click", signIn);
+  $("password").addEventListener("keydown", (e) => { if (e.key === "Enter") signIn(); });
+  $("logoutBtn").addEventListener("click", signOut);
+
+  const shift = (d) => { const [y, m, dd] = $("viewDate").value.split("-").map(Number); const t = new Date(y, m - 1, dd + d); $("viewDate").value = ymd(t); load(); };
+  $("prevDay").addEventListener("click", () => shift(-1));
+  $("nextDay").addEventListener("click", () => shift(1));
+  $("viewDate").addEventListener("change", () => { if ($("viewDate").value) load(); });
+  $("tabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-f]"); if (b) { filter = b.dataset.f; render(); } });
+  $("autoBtn").addEventListener("click", () => autoRoute(false));
+  $("editBtn").addEventListener("click", () => { editMode = !editMode; render(); });
+  $("newBtn").addEventListener("click", openForm);
+  $("backBtn").addEventListener("click", () => show("listView"));
+
+  $("orders").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-a]"); if (!b) return;
+    const o = orders.find((x) => String(x.id) === b.dataset.id); if (!o) return;
+    const a = b.dataset.a;
+    if (a === "call") openContact(o);
+    else if (a === "done") finishOrder(o);
+    else if (a === "nav") setMark(o);
+    else if (a === "undo") setStatus(o.id, "pending");
+    else if (a === "del") removeOrder(o.id);
+    else if (a === "up") move(o.id, -1);
+    else if (a === "down") move(o.id, 1);
+  });
+
+  $("orderForm").addEventListener("submit", saveOrder);
+  $("orderForm").addEventListener("click", (e) => {
+    const b = e.target.closest(".seg button"); if (!b) return;
+    pick[b.closest(".seg").dataset.group] = b.dataset.v; syncSeg();
+    if (b.closest(".seg").dataset.group === "order") refreshPos();
+  });
+  $("fDate").addEventListener("change", refreshPos);
+  $("resume").addEventListener("click", focusMark);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && user && !$("listView").classList.contains("hidden") && getMark()) { wantScroll = true; load(); }
+  });
+  $("fTel").addEventListener("input", () => { $("fTel").value = fmtPhone($("fTel").value); });
+
+  $("ovCancel").addEventListener("click", () => $("overlay").classList.remove("open"));
+  $("overlay").addEventListener("click", (e) => { if (e.target === $("overlay")) $("overlay").classList.remove("open"); });
+
+  supabase.auth.onAuthStateChange((_ev, session) => {
+    const next = session?.user || null;
+    if (next?.id === user?.id) return;
+    user = next;
+    if (user) { editMode = false; const mk = getMark(); if (mk && mk.date) { $("viewDate").value = mk.date; wantScroll = true; } show("listView"); load(); } else { orders = []; show("authView"); }
+  });
+  supabase.auth.getSession().then(({ data }) => {
+    if (!data.session && !user) show("authView");
+  });
+})();
+</script>
+</body>
+</html>
