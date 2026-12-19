@@ -119,6 +119,7 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(168,65,42,.28);bo
 #scanDone{position:absolute;inset:0;overflow:auto;touch-action:pan-y}
 #scanMore{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;font-size:22px;line-height:1.6;padding:20px}
 #scanMore.hidden{display:none}
+#scanMode button{min-height:48px;font-size:16px;background:#FFFDF8}
 #scanDone img{display:block;width:100%;height:auto;background:#fff}
 #scan .vbtns{display:grid;gap:8px;max-width:520px;width:100%;margin:0 auto}
 #scan .vbtns .btn{min-height:58px}
@@ -251,7 +252,7 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(168,65,42,.28);bo
 <div id="scanEdit"><canvas id="scanCanvas"></canvas>
 <svg id="scanSvg"><polygon id="scanPoly"/></svg>
 <div class="hdl"></div><div class="hdl"></div><div class="hdl"></div><div class="hdl"></div></div>
-<div id="scanDone" class="hidden"><img id="scanOut" alt="정리된 배송일지"></div>
+<div id="scanDone" class="hidden"><div class="seg c2" id="scanMode" style="margin:0 0 8px"><button type="button" data-m="clean" class="on">깔끔하게</button><button type="button" data-m="raw">반듯하게만 (원본 색)</button></div><img id="scanOut" alt="정리된 배송일지"></div>
 <div id="scanMore" class="hidden"><div>배송일지가 더 있으면<br>"다음 장 찍기"를 눌러 주세요.<br><br>다 찍으셨으면 "다 찍었어요"를 눌러 주세요.</div></div>
 </div>
 <div class="vbtns" style="grid-template-columns:1fr 1fr 1.3fr">
@@ -281,7 +282,7 @@ const SUPABASE_URL = "https://vtgmhlhewzbwcejsjcyh.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_PEVpPnsx8FmsqHqqugwFRw_xfp8R0hH";
 const STORE_ADDRESS = "광주광역시 광산구 수완동 떡보의하루 수완점";
 const TABLE = "delivery_orders";
-const APP_VERSION = "2026-12-19-5";
+const APP_VERSION = "2026-12-19-6";
 /* 앱이 예전 화면을 붙잡고 있지 않게: 새 버전이 올라와 있으면 바로 새로 불러와요 */
 async function checkUpdate() {
   try {
@@ -899,7 +900,7 @@ function findCorners(bmp) {
     }
     if (n > bestN) { bestN = n; bestId = id; }
   }
-  const inset = () => [[.06, .06], [.94, .06], [.94, .94], [.06, .94]].map(([a, b]) => [a * bmp.width, b * bmp.height]);
+  const inset = () => [[0, 0], [1, 0], [1, 1], [0, 1]].map(([a, b]) => [a * bmp.width, b * bmp.height]);
   if (bestN < w * h * 0.15) return inset();
   let tl = null, tr = null, br = null, bl = null;
   for (let p = 0; p < w * h; p++) {
@@ -909,7 +910,9 @@ function findCorners(bmp) {
     if (!tr || x - y > tr[0] - tr[1]) tr = [x, y];
     if (!bl || y - x > bl[1] - bl[0]) bl = [x, y];
   }
-  const q = [tl, tr, br, bl].map(([x, y]) => [(x + .5) / s, (y + .5) / s]);
+  if (bestN > w * h * 0.6) return [[0, 0], [bmp.width, 0], [bmp.width, bmp.height], [0, bmp.height]];   /* 화면을 가득 찍었으면 자르지 않기 */
+  const cx = (tl[0] + tr[0] + br[0] + bl[0]) / 4, cy = (tl[1] + tr[1] + br[1] + bl[1]) / 4;
+  const q = [tl, tr, br, bl].map(([x, y]) => [Math.min(bmp.width, Math.max(0, (cx + (x - cx) * 1.03 + .5) / s)), Math.min(bmp.height, Math.max(0, (cy + (y - cy) * 1.03 + .5) / s))]);
   const area = Math.abs(q.reduce((a, p, i) => { const n = q[(i + 1) % 4]; return a + p[0] * n[1] - n[0] * p[1]; }, 0)) / 2;
   return area > bmp.width * bmp.height * 0.12 ? q : inset();
 }
@@ -966,7 +969,7 @@ function scanClean(bmp, q, clean) {
       return dst;
     };
     const soft = boxBlur(gray, 1), wide = boxBlur(soft, Math.max(2, Math.round(ow / 700)));
-    for (let i = 0; i < gray.length; i++) gray[i] = Math.min(255, Math.max(0, soft[i] + 1.2 * (soft[i] - wide[i])));
+    for (let i = 0; i < gray.length; i++) gray[i] = Math.min(255, Math.max(0, soft[i] + 0.7 * (soft[i] - wide[i])));
     /* 배경 밝기 추정: 작게 줄여 가장 밝은 값 → 넓게 흐리게 */
     const cs = 24, bw = Math.ceil(ow / cs), bh = Math.ceil(oh / cs), bg = new Float32Array(bw * bh);
     for (let y = 0; y < oh; y++) for (let x = 0; x < ow; x++) { const j = ((y / cs) | 0) * bw + ((x / cs) | 0); if (gray[y * ow + x] > bg[j]) bg[j] = gray[y * ow + x]; }
@@ -984,9 +987,9 @@ function scanClean(bmp, q, clean) {
       const b0 = bgB[iy * bw + ix] * (1 - ax) + bgB[iy * bw + Math.min(bw - 1, ix + 1)] * ax;
       const b1 = bgB[Math.min(bh - 1, iy + 1) * bw + ix] * (1 - ax) + bgB[Math.min(bh - 1, iy + 1) * bw + Math.min(bw - 1, ix + 1)] * ax;
       let v = g0 / Math.max(40, b0 * (1 - ay) + b1 * ay);       // 0~1, 배경이 1
-      v = Math.min(1, Math.max(0, (v - 0.3) / 0.58));            // 대비 올리기
-      v = Math.pow(v, 1.35);                                      // 글씨는 조금 더 진하게 (너무 세면 한글 획이 뭉쳐요)
-      const c = v > 0.92 ? 255 : v * 255;
+      v = Math.min(1, Math.max(0, (v - 0.22) / 0.6));            // 대비 올리기 (획이 뭉치지 않게 부드럽게)
+      
+      const c = v > 0.86 ? 255 : v * 255;   /* 배경 얼룩·점은 하얗게 */
       D[o * 4] = D[o * 4 + 1] = D[o * 4 + 2] = c;
     }
   }
@@ -1035,15 +1038,22 @@ async function scanTake() {
   if (scan.src === "cameraInput" && scan.count) { scanStep(3); return; }
   closeScan();
 }
+/* 정리한 것이 뭉개져 보이면 원본 색 그대로(반듯하게 펴기만) 고를 수 있어요. 고른 쪽을 다음 장에도 써요 */
+async function scanMode(m) {
+  scan.pref = m;
+  if (m === "raw" && !scan.raw) scan.raw = await canvasBlob(scanClean(scan.bmp, scan.pts, false));
+  scan.result = m === "raw" ? scan.raw : scan.clean;
+  $("scanOut").src = URL.createObjectURL(scan.result);
+  $("scanMode").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.m === m));
+}
 function closeScan() { scan.queue = []; $("scan").classList.remove("open"); scan.bmp?.close?.(); scan.bmp = null; scan.result = null; $("scanOut").removeAttribute("src"); }
 async function scanNext() {
   if (scan.step === 1) {
     $("scanNext").disabled = true; $("scanNext").textContent = "정리 중…";
     await new Promise((r) => setTimeout(r, 30));
     try {
-      const c = scanClean(scan.bmp, scan.pts, true);
-      scan.result = await canvasBlob(c);
-      $("scanOut").src = URL.createObjectURL(scan.result);
+      scan.clean = await canvasBlob(scanClean(scan.bmp, scan.pts, true)); scan.raw = null;
+      scanMode(scan.pref || "clean");
       scanStep(2);
     } catch (e) { toast("사진을 정리하지 못했어요."); scanStep(1); }
     $("scanNext").disabled = false;
@@ -1087,6 +1097,7 @@ function initScan() {
     $("cameraInput").click();                                                                       /* 이 장 다시 찍기 */
   });
   $("scanNext").addEventListener("click", scanNext);
+  $("scanMode").addEventListener("click", (e) => { const b = e.target.closest("button[data-m]"); if (b && scan.bmp) scanMode(b.dataset.m); });
   $("scanCancel").addEventListener("click", closeScan);
   window.addEventListener("resize", () => { if ($("scan").classList.contains("open") && scan.step === 1) scanDraw(); });
 }
