@@ -103,7 +103,7 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(168,65,42,.28);bo
 #vStage{flex:1;min-height:0;position:relative;overflow:hidden;touch-action:none;border-radius:10px;background:#2B1C12}
 #vZoom{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
 #vZoom img,#vZoom canvas{display:block;width:100%;height:auto;background:#fff;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;pointer-events:none}
-#vZoom canvas+canvas{margin-top:8px}
+#vZoom canvas+canvas,#vZoom img+img{margin-top:8px}
 #vZoom .vwait{color:#fff;padding:40px 10px;text-align:center}
 #viewer .vbtns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:520px;width:100%;margin:0 auto}
 #viewer .vbtns .btn{min-height:56px}
@@ -117,6 +117,8 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(168,65,42,.28);bo
 #scanPoly{fill:rgba(233,184,87,.18);stroke:#E9B857;stroke-width:3}
 #scan .hdl{position:absolute;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:4px solid #E9B857;background:rgba(255,255,255,.35);pointer-events:none}
 #scanDone{position:absolute;inset:0;overflow:auto;touch-action:pan-y}
+#scanMore{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;font-size:22px;line-height:1.6;padding:20px}
+#scanMore.hidden{display:none}
 #scanDone img{display:block;width:100%;height:auto;background:#fff}
 #scan .vbtns{display:grid;gap:8px;max-width:520px;width:100%;margin:0 auto}
 #scan .vbtns .btn{min-height:58px}
@@ -185,13 +187,13 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(168,65,42,.28);bo
 <div class="field"><label for="logDate">어느 날 배송일지인가요</label><input id="logDate" type="date"></div>
 <button id="cameraBtn" class="big" type="button">사진 찍기</button>
 <input id="cameraInput" type="file" accept="image/*" capture="environment" class="hidden">
-<input id="albumInput" type="file" accept="image/*" class="hidden">
+<input id="albumInput" type="file" accept="image/*" multiple class="hidden">
 <div class="row2">
 <button id="albumBtn" class="outline" type="button" style="min-height:58px;font-size:18px">앨범에서 고르기</button>
 <button id="uploadBtn" class="outline" type="button" style="min-height:58px;font-size:18px">파일 올리기</button>
 </div>
 <input id="fileInput" type="file" accept="image/*,application/pdf,.pdf,.fp3" multiple class="hidden">
-<div class="hint">사진 찍기·앨범에서 고르기: 전산 화면 사진을 스캔한 문서처럼 깔끔하게 정리해서 올려요. 파일 올리기: 사진·PDF·배송일지(.fp3)를 그대로 올려요. 눌러서 크게 보고, 두 손가락으로 확대할 수 있어요. 배송일이 지나면 다음 날 자동으로 지워져요.</div>
+<div class="hint">사진 찍기·앨범에서 고르기: 전산 화면 사진을 스캔한 문서처럼 깔끔하게 정리해서 올려요. 여러 장도 순서대로 올릴 수 있어요. 파일 올리기: 사진·PDF·배송일지(.fp3)를 그대로 올려요. 눌러서 크게 보고, 두 손가락으로 확대할 수 있어요. 배송일이 지나면 다음 날 자동으로 지워져요.</div>
 <div id="filesMsg" class="msg" role="status"></div>
 </div>
 <div id="fileList" style="display:flex;flex-direction:column;gap:22px"></div>
@@ -248,6 +250,7 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(168,65,42,.28);bo
 <svg id="scanSvg"><polygon id="scanPoly"/></svg>
 <div class="hdl"></div><div class="hdl"></div><div class="hdl"></div><div class="hdl"></div></div>
 <div id="scanDone" class="hidden"><img id="scanOut" alt="정리된 배송일지"></div>
+<div id="scanMore" class="hidden"><div>배송일지가 더 있으면<br>"다음 장 찍기"를 눌러 주세요.<br><br>다 찍으셨으면 "다 찍었어요"를 눌러 주세요.</div></div>
 </div>
 <div class="vbtns" style="grid-template-columns:1fr 1fr 1.3fr">
 <button id="scanCancel" class="btn" type="button" style="background:#F1EADB;color:#3E2A21">취소</button>
@@ -276,6 +279,15 @@ const SUPABASE_URL = "https://vtgmhlhewzbwcejsjcyh.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_PEVpPnsx8FmsqHqqugwFRw_xfp8R0hH";
 const STORE_ADDRESS = "광주광역시 광산구 수완동 떡보의하루 수완점";
 const TABLE = "delivery_orders";
+const APP_VERSION = "2026-12-19-4";
+/* 앱이 예전 화면을 붙잡고 있지 않게: 새 버전이 올라와 있으면 바로 새로 불러와요 */
+async function checkUpdate() {
+  try {
+    const t = await fetch(location.pathname + "?check=" + Date.now(), { cache: "no-store" }).then((r) => r.text());
+    const v = t.match(/APP_VERSION = "([^"]+)"/)?.[1];
+    if (v && v !== APP_VERSION && !$("scan").classList.contains("open") && !uploading) location.replace(location.pathname + "?v=" + encodeURIComponent(v));
+  } catch (e) {}
+}
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
@@ -848,7 +860,7 @@ async function uploadFiles(files, ready) {
 }
 
 /* ---------- 사진 찍기: 전산 화면을 찍으면 스캔한 문서처럼 정리 ---------- */
-const scan = { bmp: null, W: 0, H: 0, pts: [], step: 1, result: null };
+const scan = { bmp: null, W: 0, H: 0, pts: [], step: 1, result: null, queue: [], count: 0, src: "" };
 function otsu(hist, total) {
   let sum = 0; for (let i = 0; i < 256; i++) sum += i * hist[i];
   let sumB = 0, wB = 0, best = 0, th = 128;
@@ -982,12 +994,27 @@ async function openScan(file) {
 }
 function scanStep(n) {
   scan.step = n;
-  $("scanEdit").classList.toggle("hidden", n !== 1); $("scanDone").classList.toggle("hidden", n !== 2);
-  $("scanTip").textContent = n === 1 ? "동그라미 4개를 화면(종이) 네 귀퉁이에 맞춰 주세요" : "이렇게 저장할까요? 저장한 뒤 눌러서 확대해 볼 수 있어요";
-  $("scanBack").textContent = n === 1 ? (scan.src === "albumInput" ? "다른 사진" : "다시 찍기") : "귀퉁이 다시";
-  $("scanNext").textContent = n === 1 ? "다음" : "저장하기";
+  const page = scan.count + 1, left = scan.queue.length;
+  $("scanEdit").classList.toggle("hidden", n !== 1); $("scanDone").classList.toggle("hidden", n !== 2); $("scanMore").classList.toggle("hidden", n !== 3);
+  $("scanTip").textContent = n === 1 ? `${page}장째 · 동그라미 4개를 화면(종이) 네 귀퉁이에 맞춰 주세요`
+    : n === 2 ? `${page}장째 · 이렇게 저장할까요?` : `${scan.count}장 저장했어요`;
+  $("scanCancel").textContent = n === 3 ? "다 찍었어요" : "취소";
+  $("scanBack").textContent = n === 1 ? (scan.src === "albumInput" ? "이 사진 빼기" : "다시 찍기") : n === 2 ? "귀퉁이 다시" : "";
+  $("scanBack").classList.toggle("hidden", n === 3);
+  $("scanNext").textContent = n === 1 ? "다음" : n === 2 ? (left ? `저장 (남은 ${left}장)` : "저장하기") : "다음 장 찍기";
 }
-function closeScan() { $("scan").classList.remove("open"); scan.bmp?.close?.(); scan.bmp = null; scan.result = null; $("scanOut").removeAttribute("src"); }
+/* 여러 장: 앨범은 고른 순서대로 한 장씩, 카메라는 저장할 때마다 "다음 장 찍기" */
+function scanStart(files, src) {
+  scan.src = src; scan.count = 0; scan.queue = [...files];
+  scanTake();
+}
+async function scanTake() {
+  const f = scan.queue.shift();
+  if (f) return openScan(f);
+  if (scan.src === "cameraInput" && scan.count) { scanStep(3); return; }
+  closeScan();
+}
+function closeScan() { scan.queue = []; $("scan").classList.remove("open"); scan.bmp?.close?.(); scan.bmp = null; scan.result = null; $("scanOut").removeAttribute("src"); }
 async function scanNext() {
   if (scan.step === 1) {
     $("scanNext").disabled = true; $("scanNext").textContent = "정리 중…";
@@ -1001,11 +1028,16 @@ async function scanNext() {
     $("scanNext").disabled = false;
     return;
   }
+  if (scan.step === 3) { $("cameraInput").click(); return; }
   const blob = scan.result; if (!blob) return;
-  const t = new Date(), name = `배송일지 사진 ${z(t.getHours())}:${z(t.getMinutes())}`;
-  closeScan();
-  uploadFiles([], { out: [{ name, body: blob, type: "image/jpeg", ext: "jpg", kind: "image" }], bad: [] });
+  scan.count++;
+  const t = new Date(), name = `배송일지 ${z(t.getHours())}:${z(t.getMinutes())} ${scan.count}장`;
+  queueUpload({ out: [{ name, body: blob, type: "image/jpeg", ext: "jpg", kind: "image" }], bad: [] });
+  scan.bmp?.close?.(); scan.bmp = null; scan.result = null;
+  scanTake();
 }
+let uploadChain = Promise.resolve();
+function queueUpload(ready) { uploadChain = uploadChain.then(() => uploadFiles([], ready)).catch(() => {}); }
 function initScan() {
   const st = $("scanStage"); let drag = -1;
   const pos = (e) => { const r = st.getBoundingClientRect(), v = scan.view; return [Math.min(scan.W, Math.max(0, (e.clientX - r.left - v.ox) / v.r)), Math.min(scan.H, Math.max(0, (e.clientY - r.top - v.oy) / v.r))]; };
@@ -1021,8 +1053,16 @@ function initScan() {
   st.addEventListener("pointerup", end); st.addEventListener("pointercancel", end);
   $("cameraBtn").addEventListener("click", () => $("cameraInput").click());
   $("albumBtn").addEventListener("click", () => $("albumInput").click());
-  ["cameraInput", "albumInput"].forEach((id) => $(id).addEventListener("change", () => { const f = $(id).files[0]; $(id).value = ""; if (f) { scan.src = id; openScan(f); } }));
-  $("scanBack").addEventListener("click", () => { if (scan.step === 2) scanStep(1); else { const src = scan.src || "cameraInput"; closeScan(); $(src).click(); } });
+  ["cameraInput", "albumInput"].forEach((id) => $(id).addEventListener("change", () => {
+    const fs = [...$(id).files]; $(id).value = ""; if (!fs.length) return;
+    if (id === "cameraInput" && $("scan").classList.contains("open") && scan.step !== 2) { scan.queue = fs; scanTake(); }
+    else scanStart(fs, id);
+  }));
+  $("scanBack").addEventListener("click", () => {
+    if (scan.step === 2) { scanStep(1); return; }
+    if (scan.src === "albumInput") { scan.bmp?.close?.(); scan.bmp = null; scanTake(); return; }   /* 이 사진 빼고 다음 */
+    $("cameraInput").click();                                                                       /* 이 장 다시 찍기 */
+  });
   $("scanNext").addEventListener("click", scanNext);
   $("scanCancel").addEventListener("click", closeScan);
   window.addEventListener("resize", () => { if ($("scan").classList.contains("open") && scan.step === 1) scanDraw(); });
@@ -1090,9 +1130,18 @@ async function renderPdf(url, box, seq) {
     zoomApply();
   }
 }
+let viewStack = null;
+/* 여러 장을 이어서 볼 때, 지금 화면 가운데에 있는 장 */
+function currentLog() {
+  if (!viewStack) return viewing;
+  const mid = ($("vStage").clientHeight / 2 - zs.y) / zs.s;
+  const img = [...$("vZoom").querySelectorAll("img.pg")].find((im) => mid >= im.offsetTop && mid < im.offsetTop + im.offsetHeight + 8);
+  return (img && viewStack.find((x) => x.id === img.dataset.log)) || viewing;
+}
 async function openLog(l) {
   const seq = ++viewSeq;
-  viewing = l;
+  let stack;
+  viewing = l; viewStack = null;
   $("vName").textContent = `${dateLabel(l.log_date)} · ${l.file_name}`;
   $("vZoom").innerHTML = '<div class="vwait">불러오는 중이에요…</div>';
   $("viewer").classList.add("open"); zoomReset();
@@ -1104,6 +1153,25 @@ async function openLog(l) {
     catch (e) {
       if (seq === viewSeq) $("vZoom").innerHTML = `<div class="vwait">PDF를 여기서 보여주지 못했어요.<br><br><a class="btn big" style="padding:0 28px;display:inline-flex" href="${esc(data.signedUrl)}" target="_blank" rel="noopener">PDF 따로 열기</a></div>`;
     }
+  } else if ((stack = logs.filter((x) => x.file_type !== "pdf" && x.log_date === l.log_date)).length > 1) {
+    /* 같은 날 사진이 여러 장이면 PDF처럼 위아래로 이어서 보여주고, 누른 장부터 보여요 */
+    const { data: urls } = await supabase.storage.from(BUCKET).createSignedUrls(stack.map((x) => x.file_path), 3600);
+    if (seq !== viewSeq) return;
+    const box = $("vZoom"); box.innerHTML = ""; box.style.width = $("vStage").clientWidth + "px";
+    let target = null, left = stack.length;
+    stack.forEach((x, i) => {
+      const img = new Image(); img.alt = x.file_name; img.dataset.log = x.id; img.className = "pg";
+      if (x.id === l.id) target = img;
+      img.onload = img.onerror = () => {
+        if (seq !== viewSeq) return;
+        if (--left === 0 && target) { zs.y = -target.offsetTop * zs.s; }
+        zoomApply();
+      };
+      img.src = urls?.[i]?.signedUrl || "";
+      box.appendChild(img);
+    });
+    viewStack = stack;
+    $("vName").textContent = `${dateLabel(l.log_date)} · 사진 ${stack.length}장 (위아래로 넘겨 보세요)`;
   } else {
     const img = new Image(); img.alt = l.file_name;
     img.onload = () => {
@@ -1116,9 +1184,9 @@ async function openLog(l) {
     $("vZoom").innerHTML = ""; $("vZoom").appendChild(img);
   }
 }
-function closeViewer() { viewSeq++; $("viewer").classList.remove("open"); $("vZoom").innerHTML = ""; viewing = null; }
+function closeViewer() { viewStack = null; viewSeq++; $("viewer").classList.remove("open"); $("vZoom").innerHTML = ""; viewing = null; }
 async function deleteLog() {
-  const l = viewing; if (!l || !window.confirm("이 파일을 삭제할까요?")) return;
+  const l = currentLog(); if (!l || !window.confirm(viewStack ? `지금 보고 있는 이 장(${viewStack.indexOf(l) + 1}장째)을 삭제할까요?` : "이 파일을 삭제할까요?")) return;
   const { error } = await supabase.from(LOG_TABLE).delete().eq("id", l.id).eq("user_id", user.id);
   if (error) { toast("삭제하지 못했어요: " + error.message); return; }
   await supabase.storage.from(BUCKET).remove([l.file_path]);
@@ -1169,6 +1237,8 @@ async function deleteLog() {
   $("fDate").addEventListener("change", refreshPos);
   $("fSpecific").addEventListener("change", refreshPos);
   $("resume").addEventListener("click", focusMark);
+  checkUpdate();
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && user && !$("listView").classList.contains("hidden") && getMark()) { wantScroll = true; load(); }
   });
