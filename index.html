@@ -170,7 +170,7 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(168,65,42,.28);bo
 <div class="field"><label for="logDate">어느 날 배송일지인가요</label><input id="logDate" type="date"></div>
 <button id="uploadBtn" class="big" type="button">+ 사진·PDF 올리기</button>
 <input id="fileInput" type="file" accept="image/*,application/pdf,.pdf,.fp3" multiple class="hidden">
-<div class="hint">사진, PDF, 매장 프로그램 배송일지(.fp3)를 여러 개 한꺼번에 고를 수 있어요. 눌러서 크게 보고, 두 손가락으로 확대할 수 있어요.</div>
+<div class="hint">사진, PDF, 매장 프로그램 배송일지(.fp3)를 여러 개 한꺼번에 고를 수 있어요. 눌러서 크게 보고, 두 손가락으로 확대할 수 있어요. 배송일이 지나면 다음 날 자동으로 지워져요.</div>
 <div id="filesMsg" class="msg" role="status"></div>
 </div>
 <div id="fileList" style="display:flex;flex-direction:column;gap:22px"></div>
@@ -629,7 +629,9 @@ function goPage(v) {
   document.querySelectorAll("#navTabs button").forEach((b) => b.classList.toggle("on", b.dataset.v === v));
   if (v === "delivery") { show("listView"); load(); return; }
   $("filesTitle").textContent = BRANCH[v];
-  if (!$("logDate").value) $("logDate").value = ymd(new Date());
+  const today = ymd(new Date());
+  $("logDate").min = today;
+  if (!$("logDate").value || $("logDate").value < today) $("logDate").value = today;
   msg($("filesMsg"), "");
   show("filesView"); loadLogs();
 }
@@ -638,11 +640,30 @@ function setupError(e) {
   if (/delivery_logs|relation|schema cache|bucket not found/i.test(s)) return "파일 보관함이 아직 준비되지 않았어요. (Supabase 설정이 필요해요)";
   return s;
 }
+/* 배송일이 지난 배송일지는 다음 날 자동으로 지워요 (개인정보라서) */
+let purging = null;
+function purgeOldLogs() {
+  if (purging || !user) return purging;
+  purging = (async () => {
+    const today = ymd(new Date());
+    const { data, error } = await supabase.from(LOG_TABLE).select("id,file_path").eq("user_id", user.id).lt("log_date", today).limit(500);
+    if (error || !data?.length) return;
+    for (let i = 0; i < data.length; i += 100) {
+      const part = data.slice(i, i + 100);
+      const rm = await supabase.storage.from(BUCKET).remove(part.map((l) => l.file_path));
+      if (rm.error) return;
+      await supabase.from(LOG_TABLE).delete().in("id", part.map((l) => l.id)).eq("user_id", user.id);
+    }
+  })().catch(() => {}).finally(() => { purging = null; });
+  return purging;
+}
 async function loadLogs() {
   const seq = ++logSeq, branch = page;
   $("fileList").innerHTML = '<div class="empty">불러오는 중이에요…</div>';
+  await purgeOldLogs();
+  if (seq !== logSeq) return;
   const { data, error } = await supabase.from(LOG_TABLE).select("*").eq("user_id", user.id).eq("branch", branch)
-    .order("log_date", { ascending: false }).order("created_at", { ascending: true }).limit(300);
+    .gte("log_date", ymd(new Date())).order("log_date", { ascending: false }).order("created_at", { ascending: true }).limit(300);
   if (seq !== logSeq) return;
   if (error) { $("fileList").innerHTML = ""; msg($("filesMsg"), "불러오지 못했어요: " + setupError(error)); return; }
   logs = data || [];
@@ -763,7 +784,8 @@ async function prepareFiles(files) {
 }
 async function uploadFiles(files) {
   if (uploading || !files.length) return;
-  const date = $("logDate").value || ymd(new Date()), branch = page;
+  const today = ymd(new Date());
+  const date = $("logDate").value && $("logDate").value >= today ? $("logDate").value : today, branch = page;
   uploading = true; $("uploadBtn").disabled = true; msg($("filesMsg"), "");
   let ok = 0, fail = "";
   $("uploadBtn").textContent = "파일 준비 중…";
@@ -951,7 +973,7 @@ async function deleteLog() {
     const next = session?.user || null;
     if (next?.id === user?.id) return;
     user = next;
-    if (user) { editMode = false; page = "delivery"; document.querySelectorAll("#navTabs button").forEach((b) => b.classList.toggle("on", b.dataset.v === "delivery")); const mk = getMark(); if (mk && mk.date) { $("viewDate").value = mk.date; wantScroll = true; } show("listView"); load(); } else { orders = []; show("authView"); }
+    if (user) { editMode = false; page = "delivery"; document.querySelectorAll("#navTabs button").forEach((b) => b.classList.toggle("on", b.dataset.v === "delivery")); const mk = getMark(); if (mk && mk.date) { $("viewDate").value = mk.date; wantScroll = true; } show("listView"); load(); purgeOldLogs(); } else { orders = []; show("authView"); }
   });
   supabase.auth.getSession().then(({ data }) => {
     if (!data.session && !user) show("authView");
