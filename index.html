@@ -28,6 +28,8 @@ h1,h2,.jua{font-family:'Jua',sans-serif;font-weight:400;margin:0}
 label,.lbl{font-size:18px;font-weight:700}
 .field{display:flex;flex-direction:column;gap:8px}
 input,select,textarea{width:100%;min-height:56px;padding:0 16px;border:1.5px solid #D9C4A3;border-radius:16px;background:#fff;font-size:18px}
+input[type=date]{display:block;min-width:0;height:56px;max-width:100%;-webkit-appearance:none;appearance:none;text-align:left}
+input[type=date]::-webkit-date-and-time-value{text-align:left;min-width:0}
 textarea{padding:14px 16px;min-height:84px;line-height:1.4;resize:vertical}
 input:focus,select:focus,textarea:focus{outline:3px solid rgba(168,65,42,.28);border-color:#A8412A}
 .hint{font-size:16px;color:#5E4A3D}
