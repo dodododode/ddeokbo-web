@@ -696,7 +696,7 @@ function fp3ToPages(xml) {
       const bt = Number(band.getAttribute("t") || 0), bl = Number(band.getAttribute("l") || 0);
       [...band.children].forEach((it) => {
         const s = src[dict[it.tagName]]; if (!s) return;
-        const num = (k) => Number(it.getAttribute(k.toLowerCase()) ?? s.getAttribute(k) ?? 0);
+        const num = (k) => Number(it.getAttribute({ Top: "t", Left: "l", Height: "h", Width: "w" }[k]) ?? s.getAttribute(k) ?? 0);
         const x = ML + bl + num("Left"), y = MT + bt + num("Top"), w = Number(s.getAttribute("Width") || 0);
         if (s.tagName === "TfrxLineView") {
           g.lineWidth = Number(s.getAttribute("Frame.Width") || 1);
