@@ -94,7 +94,9 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(168,65,42,.28);bo
 .daygroup h3{font-family:'Jua',sans-serif;font-weight:400;font-size:22px;margin:0;color:#A8412A}
 .fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .ftile{position:relative;aspect-ratio:1/1;border-radius:16px;border:1.5px solid #EBDCC4;background:#FFFDF8;overflow:hidden;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
-.ftile img{width:100%;height:100%;object-fit:cover;display:block}
+.ftile img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.ftile.doc{grid-column:span 2;aspect-ratio:2/1.3}
+.ftile .cnt{position:absolute;left:8px;bottom:8px;background:rgba(62,42,33,.85);color:#fff;border-radius:999px;padding:4px 12px;font-size:16px}
 .ftile .pdf{font-family:'Jua',sans-serif;font-size:22px;color:#fff;background:#A8412A;border-radius:10px;padding:4px 10px}
 .ftile .fn{font-size:14px;line-height:1.3;padding:0 6px;color:#5E4A3D;text-align:center;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
 #viewer{position:fixed;inset:0;z-index:55;background:#1E120A;display:none;flex-direction:column;padding:calc(10px + env(safe-area-inset-top)) 10px calc(12px + env(safe-area-inset-bottom));gap:10px}
@@ -103,7 +105,8 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(168,65,42,.28);bo
 #vStage{flex:1;min-height:0;position:relative;overflow:hidden;touch-action:none;border-radius:10px;background:#2B1C12}
 #vZoom{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
 #vZoom img,#vZoom canvas{display:block;width:100%;height:auto;background:#fff;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;pointer-events:none}
-#vZoom canvas+canvas,#vZoom img+img{margin-top:8px}
+#vZoom canvas+canvas{margin-top:8px}
+#vZoom img+img{margin-top:2px}
 #vZoom .vwait{color:#fff;padding:40px 10px;text-align:center}
 #viewer .vbtns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:520px;width:100%;margin:0 auto}
 #viewer .vbtns .btn{min-height:56px}
@@ -125,6 +128,7 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(168,65,42,.28);bo
 #scan .vbtns .btn{min-height:58px}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;max-width:90%;padding:14px 22px;border-radius:999px;background:#3E2A21;color:#fff;font-size:18px;display:none;text-align:center}
 #toast.show{display:block}
+#filesView.dropping{outline:4px dashed var(--accent,#c0392b);outline-offset:-6px;border-radius:16px}
 </style>
 </head>
 <body>
@@ -196,7 +200,7 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(168,65,42,.28);bo
 <button id="uploadBtn" class="outline" type="button" style="min-height:58px;font-size:18px">파일 올리기</button>
 </div>
 <input id="fileInput" type="file" accept="image/*,application/pdf,.pdf,.fp3" multiple class="hidden">
-<div class="hint">사진 찍기·앨범에서 고르기: 전산 화면 사진을 스캔한 문서처럼 깔끔하게 정리해서 올려요. 여러 장도 순서대로 올릴 수 있어요. 파일 올리기: 사진·PDF·배송일지(.fp3)를 그대로 올려요. 눌러서 크게 보고, 두 손가락으로 확대할 수 있어요. 배송일이 지나면 다음 날 자동으로 지워져요.</div>
+<div class="hint">사진 찍기·앨범에서 고르기: 전산 화면 사진을 스캔한 문서처럼 정리해서 올려요. 한 장을 위아래로 나눠 찍어도(조금씩 겹치게) 한 장으로 이어 붙여요. 파일 올리기: 사진·PDF·배송일지(.fp3)를 그대로 올려요. 컴퓨터에서는 파일을 이 화면에 끌어다 놓아도 돼요. 눌러서 크게 보고, 두 손가락으로 확대할 수 있어요. 배송일이 지나면 다음 날 자동으로 지워져요.</div>
 <div id="filesMsg" class="msg" role="status"></div>
 </div>
 <div id="fileList" style="display:flex;flex-direction:column;gap:22px"></div>
@@ -253,7 +257,7 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(168,65,42,.28);bo
 <svg id="scanSvg"><polygon id="scanPoly"/></svg>
 <div class="hdl"></div><div class="hdl"></div><div class="hdl"></div><div class="hdl"></div></div>
 <div id="scanDone" class="hidden"><div class="seg c2" id="scanMode" style="margin:0 0 8px"><button type="button" data-m="clean" class="on">깔끔하게</button><button type="button" data-m="raw">반듯하게만 (원본 색)</button></div><img id="scanOut" alt="정리된 배송일지"></div>
-<div id="scanMore" class="hidden"><div>배송일지가 더 있으면<br>"다음 장 찍기"를 눌러 주세요.<br><br>다 찍으셨으면 "다 찍었어요"를 눌러 주세요.</div></div>
+<div id="scanMore" class="hidden"><div>나머지 부분이나 다음 장이 있으면<br>"이어서 찍기"를 눌러 주세요.<br><small style="font-size:17px;opacity:.85">위아래 조각은 2~3줄 겹치게 찍으면<br>한 장으로 이어 붙여요.</small><br><br>다 찍으셨으면 "다 찍었어요"</div></div>
 </div>
 <div class="vbtns" style="grid-template-columns:1fr 1fr 1.3fr">
 <button id="scanCancel" class="btn" type="button" style="background:#F1EADB;color:#3E2A21">취소</button>
@@ -282,7 +286,7 @@ const SUPABASE_URL = "https://vtgmhlhewzbwcejsjcyh.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_PEVpPnsx8FmsqHqqugwFRw_xfp8R0hH";
 const STORE_ADDRESS = "광주광역시 광산구 수완동 떡보의하루 수완점";
 const TABLE = "delivery_orders";
-const APP_VERSION = "2026-12-19-7";
+const APP_VERSION = "2026-12-19-9";
 /* 앱이 예전 화면을 붙잡고 있지 않게: 새 버전이 올라와 있으면 바로 새로 불러와요 */
 async function checkUpdate() {
   try {
@@ -734,11 +738,15 @@ async function loadLogs() {
   if (seq !== logSeq) return;
   const groups = new Map();
   logs.forEach((l) => { if (!groups.has(l.log_date)) groups.set(l.log_date, []); groups.get(l.log_date).push(l); });
-  $("fileList").innerHTML = [...groups].map(([d, items]) => `<section class="daygroup"><h3>${esc(dateLabel(d))}</h3><div class="fgrid">${
-    items.map((l) => l.file_type === "pdf"
-      ? `<button type="button" class="ftile" data-log="${esc(l.id)}" aria-label="${esc(l.file_name)} 크게 보기"><span class="pdf">PDF</span><span class="fn">${esc(l.file_name)}</span></button>`
-      : `<button type="button" class="ftile" data-log="${esc(l.id)}" aria-label="사진 크게 보기">${urls[l.file_path] ? `<img src="${esc(urls[l.file_path])}" alt="" loading="lazy">` : `<span class="fn">사진</span>`}</button>`
-    ).join("")}</div></section>`).join("");
+  /* 같은 날 사진은 나눠 찍었어도 한 묶음(한 문서)으로 보여요. 누르면 위아래로 이어서 보기 */
+  $("fileList").innerHTML = [...groups].map(([d, items]) => {
+    const pics = items.filter((l) => l.file_type !== "pdf"), pdfs = items.filter((l) => l.file_type === "pdf");
+    const first = pics[0];
+    const picTile = first ? `<button type="button" class="ftile doc" data-log="${esc(first.id)}" aria-label="배송일지 사진 ${pics.length}장 크게 보기">${urls[first.file_path] ? `<img src="${esc(urls[first.file_path])}" alt="" loading="lazy">` : ""}<span class="cnt">배송일지 ${pics.length}장</span></button>` : "";
+    return `<section class="daygroup"><h3>${esc(dateLabel(d))}</h3><div class="fgrid">${picTile}${
+      pdfs.map((l) => `<button type="button" class="ftile" data-log="${esc(l.id)}" aria-label="${esc(l.file_name)} 크게 보기"><span class="pdf">PDF</span><span class="fn">${esc(l.file_name)}</span></button>`).join("")
+    }</div></section>`;
+  }).join("");
 }
 /* 휴대폰 사진은 크기가 커서, 글씨가 잘 보일 만큼(긴 변 2400px)만 줄여서 올려요 */
 async function shrinkImage(file) {
@@ -869,7 +877,7 @@ async function uploadFiles(files, ready) {
 }
 
 /* ---------- 사진 찍기: 전산 화면을 찍으면 스캔한 문서처럼 정리 ---------- */
-const scan = { bmp: null, W: 0, H: 0, pts: [], step: 1, result: null, queue: [], count: 0, src: "" };
+const scan = { bmp: null, W: 0, H: 0, pts: [], step: 1, result: null, queue: [], count: 0, src: "", pieces: [] };
 function otsu(hist, total) {
   let sum = 0; for (let i = 0; i < 256; i++) sum += i * hist[i];
   let sumB = 0, wB = 0, best = 0, th = 128;
@@ -887,7 +895,14 @@ function findCorners(bmp) {
   const c = document.createElement("canvas"); c.width = w; c.height = h;
   const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(bmp, 0, 0, w, h);
   const d = g.getImageData(0, 0, w, h).data, gray = new Uint8Array(w * h), hist = new Array(256).fill(0);
-  for (let i = 0; i < w * h; i++) { const v = (d[i * 4] * 299 + d[i * 4 + 1] * 587 + d[i * 4 + 2] * 114) / 1000 | 0; gray[i] = v; hist[v]++; }
+  const raw = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) raw[i] = (d[i * 4] * 299 + d[i * 4 + 1] * 587 + d[i * 4 + 2] * 114) / 1000 | 0;
+  /* 화면 안의 가는 선·글씨는 지우고(밝은 쪽으로 메우기) 화면 전체를 한 덩어리로 보기 */
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let m = 0;
+    for (let dy = -2; dy <= 2; dy++) { const yy = y + dy; if (yy < 0 || yy >= h) continue; for (let dx = -2; dx <= 2; dx++) { const xx = x + dx; if (xx >= 0 && xx < w && raw[yy * w + xx] > m) m = raw[yy * w + xx]; } }
+    gray[y * w + x] = m; hist[m]++;
+  }
   const th = otsu(hist, w * h), lab = new Int32Array(w * h), stack = [];
   let bestN = 0, bestId = 0, id = 0;
   for (let p = 0; p < w * h; p++) {
@@ -910,6 +925,9 @@ function findCorners(bmp) {
     if (!tr || x - y > tr[0] - tr[1]) tr = [x, y];
     if (!bl || y - x > bl[1] - bl[0]) bl = [x, y];
   }
+  /* 찾은 덩어리 바깥이 어둡지 않으면(화면 테두리가 안 찍힘: 나눠 찍은 사진 등) 자르지 않기 */
+  let os = 0, on = 0; for (let p = 0; p < w * h; p++) if (lab[p] !== bestId) { os += gray[p]; on++; }
+  if (on && os / on > th * 0.7) return [[0, 0], [bmp.width, 0], [bmp.width, bmp.height], [0, bmp.height]];
   if (bestN > w * h * 0.6) return [[0, 0], [bmp.width, 0], [bmp.width, bmp.height], [0, bmp.height]];   /* 화면을 가득 찍었으면 자르지 않기 */
   const cx = (tl[0] + tr[0] + br[0] + bl[0]) / 4, cy = (tl[1] + tr[1] + br[1] + bl[1]) / 4;
   const q = [tl, tr, br, bl].map(([x, y]) => [Math.min(bmp.width, Math.max(0, (cx + (x - cx) * 1.03 + .5) / s)), Math.min(bmp.height, Math.max(0, (cy + (y - cy) * 1.03 + .5) / s))]);
@@ -1020,23 +1038,23 @@ function scanStep(n) {
   scan.step = n;
   const page = scan.count + 1, left = scan.queue.length;
   $("scanEdit").classList.toggle("hidden", n !== 1); $("scanDone").classList.toggle("hidden", n !== 2); $("scanMore").classList.toggle("hidden", n !== 3);
-  $("scanTip").textContent = n === 1 ? `${page}장째 · 동그라미 4개를 화면(종이) 네 귀퉁이에 맞춰 주세요`
-    : n === 2 ? `${page}장째 · 이렇게 저장할까요?` : `${scan.count}장 저장했어요`;
+  $("scanTip").textContent = n === 1 ? `${page}번째 사진 · 동그라미 4개를 찍힌 화면 네 귀퉁이에 맞춰 주세요`
+    : n === 2 ? `${page}번째 사진 · 이렇게 쓸까요?` : `사진 ${scan.count}장 찍었어요`;
   $("scanCancel").textContent = n === 3 ? "다 찍었어요" : "취소";
   $("scanBack").textContent = n === 1 ? (scan.src === "albumInput" ? "이 사진 빼기" : "다시 찍기") : n === 2 ? "귀퉁이 다시" : "";
   $("scanBack").classList.toggle("hidden", n === 3);
-  $("scanNext").textContent = n === 1 ? "다음" : n === 2 ? (left ? `저장 (남은 ${left}장)` : "저장하기") : "다음 장 찍기";
+  $("scanNext").textContent = n === 1 ? "다음" : n === 2 ? (left ? `좋아요 (남은 ${left}장)` : "좋아요") : "이어서 찍기";
 }
 /* 여러 장: 앨범은 고른 순서대로 한 장씩, 카메라는 저장할 때마다 "다음 장 찍기" */
 function scanStart(files, src) {
-  scan.src = src; scan.count = 0; scan.queue = [...files];
+  scan.src = src; scan.count = 0; scan.queue = [...files]; scan.pieces = [];
   scanTake();
 }
 async function scanTake() {
   const f = scan.queue.shift();
   if (f) return openScan(f);
   if (scan.src === "cameraInput" && scan.count) { scanStep(3); return; }
-  closeScan();
+  finishPieces();
 }
 /* 정리한 것이 뭉개져 보이면 원본 색 그대로(반듯하게 펴기만) 고를 수 있어요. 고른 쪽을 다음 장에도 써요 */
 async function scanMode(m) {
@@ -1061,11 +1079,147 @@ async function scanNext() {
   }
   if (scan.step === 3) { $("cameraInput").click(); return; }
   const blob = scan.result; if (!blob) return;
+  $("scanNext").disabled = true;
+  try {
+    /* 이어 붙일 자리는 정리 전(반듯하게 펴기만 한) 사진으로 찾아요: 글씨 모양이 그대로라 더 정확해요 */
+    if (!scan.raw) scan.raw = await canvasBlob(scanClean(scan.bmp, scan.pts, false));
+    scan.pieces.push(await pieceInfo(blob, scan.raw));
+  } finally { $("scanNext").disabled = false; }
   scan.count++;
-  const t = new Date(), name = `배송일지 ${z(t.getHours())}:${z(t.getMinutes())} ${scan.count}장`;
-  queueUpload({ out: [{ name, body: blob, type: "image/jpeg", ext: "jpg", kind: "image" }], bad: [] });
   scan.bmp?.close?.(); scan.bmp = null; scan.result = null;
   scanTake();
+}
+/* ---------- 나눠 찍은 조각을 겹치는 부분끼리 맞춰 한 장으로 ---------- */
+async function pieceInfo(blob, matchBlob) {
+  const bmp = await createImageBitmap(matchBlob || blob), sw = 600, sh = Math.round(bmp.height * sw / bmp.width);
+  const c = document.createElement("canvas"); c.width = sw; c.height = sh;
+  const g = c.getContext("2d", { willReadFrequently: true }); g.imageSmoothingQuality = "high"; g.drawImage(bmp, 0, 0, sw, sh);
+  const d = g.getImageData(0, 0, sw, sh).data, a = new Float32Array(sw * sh);
+  for (let i = 0; i < sw * sh; i++) a[i] = (d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]) / 3;
+  const info = { blob, w: bmp.width, h: bmp.height, g: { w: sw, h: sh, a } };
+  bmp.close?.(); return info;
+}
+/* 흑백 배열 크기 바꾸기 (+ 살짝 흐리게 해서 조금 어긋나도 맞게) */
+function grayResize(G, nw) {
+  const k = G.w / nw, nh = Math.max(1, Math.round(G.h / k)), a = new Float32Array(nw * nh);
+  for (let y = 0; y < nh; y++) {
+    const sy = Math.min(G.h - 1, Math.max(0, (y + .5) * k - .5)), y0 = Math.floor(sy), y1 = Math.min(G.h - 1, y0 + 1), fy = sy - y0;
+    for (let x = 0; x < nw; x++) {
+      const sx = Math.min(G.w - 1, Math.max(0, (x + .5) * k - .5)), x0 = Math.floor(sx), x1 = Math.min(G.w - 1, x0 + 1), fx = sx - x0;
+      a[y * nw + x] = (G.a[y0 * G.w + x0] * (1 - fx) + G.a[y0 * G.w + x1] * fx) * (1 - fy) + (G.a[y1 * G.w + x0] * (1 - fx) + G.a[y1 * G.w + x1] * fx) * fy;
+    }
+  }
+  const o = new Float32Array(nw * nh);
+  for (let y = 0; y < nh; y++) for (let x = 0; x < nw; x++) {
+    let s = 0, n = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = y + dy, xx = x + dx; if (yy >= 0 && yy < nh && xx >= 0 && xx < nw) { s += a[yy * nw + xx]; n++; } }
+    o[y * nw + x] = s / n;
+  }
+  return { w: nw, h: nh, a: o };
+}
+/* A 아래쪽과 B 위쪽이 ov줄 겹치고 B가 옆으로 dx만큼 있을 때의 차이 (글씨가 없는 빈 곳은 판단 못 함) */
+function overlapDiff(A, B, ov, dx, rows, xs) {
+  let sum = 0, n = 0, ink = 0; const step = ov / rows;
+  for (let r = 0; r < rows; r++) {
+    const yb = Math.floor(r * step), ya = A.h - ov + yb; if (ya < 0 || yb >= B.h) continue;
+    for (let xa = 8; xa < A.w - 8; xa += xs) {
+      const xb = xa - dx; if (xb < 0 || xb >= B.w) continue;
+      const va = A.a[ya * A.w + xa], vb = B.a[yb * B.w + xb]; sum += Math.abs(va - vb); n++; if (va < 140 || vb < 140) ink++;
+    }
+  }
+  return n < 200 || ink / n < 0.01 ? Infinity : sum / n;
+}
+function overlapCorr(A, B, ov, dx) {
+  let sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0, n = 0;
+  for (let yb = 0; yb < ov; yb++) {
+    const ya = A.h - ov + yb; if (ya < 0 || yb >= B.h) continue;
+    for (let xa = 4; xa < A.w - 4; xa += 2) {
+      const xb = xa - dx; if (xb < 0 || xb >= B.w) continue;
+      const a = A.a[ya * A.w + xa], b = B.a[yb * B.w + xb]; sa += a; sb += b; saa += a * a; sbb += b * b; sab += a * b; n++;
+    }
+  }
+  if (n < 500) return 0;
+  const ca = saa / n - (sa / n) ** 2, cb = sbb / n - (sb / n) ** 2;
+  return (sab / n - sa / n * sb / n) / Math.sqrt(ca * cb + 1e-6);
+}
+/* 다음 조각이 앞 조각 아래에 이어지는지 찾기. 두 사진의 크기(가까이/멀리 찍음)가 달라도 맞춰요 */
+function findOverlap(P, Q) {
+  const W = 200, A = grayResize(P.g, W), all = []; let best = { s: Infinity };
+  for (let sc = 0.84; sc <= 1.19; sc += 0.015) {
+    const B = grayResize(Q.g, Math.round(W * sc));
+    const maxOv = Math.floor(Math.min(A.h, B.h) * 0.85), dc = Math.round((W - B.w) / 2), dxr = Math.abs(B.w - W) / 2 + 12;
+    for (let ov = 8; ov <= maxOv; ov++) {
+      let lb = Infinity, ld = 0;
+      for (let dx = Math.round(dc - dxr); dx <= dc + dxr; dx += 2) { const s = overlapDiff(A, B, ov, dx, Math.min(ov, 24), 3); if (s < lb) { lb = s; ld = dx; } }
+      if (Number.isFinite(lb)) all.push(lb);
+      if (lb < best.s) best = { s: lb, sc, ov, dx: ld };
+    }
+  }
+  if (!all.length) return null;
+  all.sort((a, b) => a - b);
+  const median = all[all.length >> 1];
+  if (!(best.s < median * 0.75)) return null;
+  /* 3배 큰 그림에서 한 번 더 정확히 */
+  const K = 3, A2 = grayResize(P.g, W * K); let fine = { s: Infinity };
+  for (let sc = best.sc - 0.015; sc <= best.sc + 0.0151; sc += 0.003) {
+    const B = grayResize(Q.g, Math.round(W * K * sc));
+    for (let ov = best.ov * K - 6; ov <= best.ov * K + 6; ov++) {
+      if (ov < 8 || ov > Math.min(A2.h, B.h)) continue;
+      for (let dx = best.dx * K - 8; dx <= best.dx * K + 8; dx++) { const s = overlapDiff(A2, B, ov, dx, Math.min(ov, 40), 3); if (s < fine.s) fine = { s, sc, ov, dx, B }; }
+    }
+  }
+  if (!fine.B) return null;
+  /* 겹친 부분이 정말 같은 내용인지(모양이 얼마나 똑같은지) 확인: 비슷한 표가 있는 다른 장은 여기서 걸러져요 */
+  const corr = overlapCorr(A2, fine.B, fine.ov, fine.dx);
+  if (!(corr > 0.93 && fine.s < 10)) return null;
+  const Wf = W * K;
+  return { sc: fine.sc, ov: fine.ov / Wf, dx: fine.dx / Wf, aH: A2.h / Wf };   /* 앞 조각 가로폭에 대한 비율 */
+}
+async function stitchPieces(pieces) {
+  const pages = []; let cur = null;
+  for (const p of pieces) {
+    await new Promise((r) => setTimeout(r, 0));
+    const m = cur ? findOverlap(cur.last, p) : null;
+    if (m) { cur.parts.push({ p, m }); cur.last = p; }
+    else { cur = { parts: [{ p, m: null }], last: p }; pages.push(cur); }
+  }
+  const out = [];
+  for (const pg of pages) {
+    if (pg.parts.length === 1) { out.push({ blob: pg.parts[0].p.blob, n: 1 }); continue; }
+    /* 첫 조각 가로폭 = 1. 조각마다 위치(x, y)와 크기(k)를 이어서 계산 */
+    const geo = []; let x = 0, y = 0, k = 1;
+    pg.parts.forEach(({ p, m }, i) => {
+      let cut = 0;
+      if (i) { y = y + k * (m.aH - m.ov); x = x + k * m.dx; k = k * m.sc; cut = (m.ov / m.sc) / 2; }   /* 겹친 곳 가운데에서 이어요 */
+      geo.push({ p, x, y, k, cut, h: p.h / p.w });
+    });
+    const W = 1700, last = geo[geo.length - 1];
+    const H = Math.round((last.y + last.k * last.h) * W);
+    const c = document.createElement("canvas"); c.width = W; c.height = Math.min(H, Math.floor(16e6 / W));
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, W, c.height);
+    g.imageSmoothingQuality = "high";
+    for (const it of geo) {
+      const bmp = await createImageBitmap(it.p.blob), px = bmp.width;   /* 조각 원본 1 = px 픽셀 */
+      const sy = it.cut * px, dy = (it.y + it.k * it.cut) * W, dw = it.k * W;
+      g.drawImage(bmp, 0, sy, px, bmp.height - sy, it.x * W, dy, dw, (bmp.height - sy) * dw / px);
+      bmp.close?.();
+    }
+    out.push({ blob: await canvasBlob(c), n: pg.parts.length });
+  }
+  return out;
+}
+async function finishPieces() {
+  const pieces = scan.pieces; scan.pieces = [];
+  closeScan();
+  if (!pieces.length) return;
+  toast("이어 붙이는 중이에요…");
+  let pages;
+  try { pages = await stitchPieces(pieces); }
+  catch (e) { pages = pieces.map((p) => ({ blob: p.blob, n: 1 })); }
+  const t = new Date(), stamp = `${z(t.getHours())}:${z(t.getMinutes())}`;
+  queueUpload({ out: pages.map((pg, i) => ({ name: `배송일지 ${stamp} ${i + 1}쪽`, body: pg.blob, type: "image/jpeg", ext: "jpg", kind: "image" })), bad: [] });
+  const joined = pages.filter((p) => p.n > 1).length;
+  setTimeout(() => toast(`사진 ${pieces.length}장 → 배송일지 ${pages.length}쪽${joined ? "으로 이어 붙였어요" : "으로 올려요"}`), 300);
 }
 let uploadChain = Promise.resolve();
 function queueUpload(ready) { uploadChain = uploadChain.then(() => uploadFiles([], ready)).catch(() => {}); }
@@ -1098,7 +1252,7 @@ function initScan() {
   });
   $("scanNext").addEventListener("click", scanNext);
   $("scanMode").addEventListener("click", (e) => { const b = e.target.closest("button[data-m]"); if (b && scan.bmp) scanMode(b.dataset.m); });
-  $("scanCancel").addEventListener("click", closeScan);
+  $("scanCancel").addEventListener("click", () => { if (scan.pieces?.length) finishPieces(); else closeScan(); });
   window.addEventListener("resize", () => { if ($("scan").classList.contains("open") && scan.step === 1) scanDraw(); });
 }
 
@@ -1281,6 +1435,15 @@ async function deleteLog() {
   $("navTabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (b) goPage(b.dataset.v); });
   $("uploadBtn").addEventListener("click", () => $("fileInput").click());
   $("fileInput").addEventListener("change", () => { const fs = [...$("fileInput").files]; $("fileInput").value = ""; uploadFiles(fs); });
+  /* 컴퓨터: 파일을 화면에 끌어다 놓으면 지금 보고 있는 지점 탭에 올라가요 */
+  const fv = $("filesView"), hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
+  document.addEventListener("dragover", (e) => { if (!hasFiles(e)) return; e.preventDefault(); if (!fv.classList.contains("hidden")) { e.dataTransfer.dropEffect = "copy"; fv.classList.add("dropping"); } else e.dataTransfer.dropEffect = "none"; });
+  document.addEventListener("dragleave", (e) => { if (!e.relatedTarget) fv.classList.remove("dropping"); });
+  document.addEventListener("drop", (e) => {
+    if (!hasFiles(e)) return; e.preventDefault(); fv.classList.remove("dropping");
+    if (fv.classList.contains("hidden")) return;
+    const fs = [...e.dataTransfer.files]; if (fs.length) uploadFiles(fs);
+  });
   $("fileList").addEventListener("click", (e) => { const b = e.target.closest("[data-log]"); if (!b) return; const l = logs.find((x) => String(x.id) === b.dataset.log); if (l) openLog(l); });
   $("vClose").addEventListener("click", closeViewer);
   $("vDel").addEventListener("click", deleteLog);
