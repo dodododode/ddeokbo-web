@@ -28,8 +28,8 @@ h1,h2,.jua{font-family:'Jua',sans-serif;font-weight:400;margin:0}
 label,.lbl{font-size:18px;font-weight:700}
 .field{display:flex;flex-direction:column;gap:8px}
 input,select,textarea{width:100%;min-height:56px;padding:0 16px;border:1.5px solid #D9C4A3;border-radius:16px;background:#fff;font-size:18px}
-input[type=date]{display:block;min-width:0;height:56px;max-width:100%;-webkit-appearance:none;appearance:none;text-align:left}
-input[type=date]::-webkit-date-and-time-value{text-align:left;min-width:0}
+input[type=date]{display:block;min-width:0;height:56px;line-height:53px;padding-top:0;padding-bottom:0;max-width:100%;-webkit-appearance:none;appearance:none;text-align:left}
+input[type=date]::-webkit-date-and-time-value{text-align:left;min-width:0;margin:0;line-height:inherit}
 textarea{padding:14px 16px;min-height:84px;line-height:1.4;resize:vertical}
 input:focus,select:focus,textarea:focus{outline:3px solid rgba(168,65,42,.28);border-color:#A8412A}
 .hint{font-size:16px;color:#5E4A3D}
@@ -50,7 +50,7 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(168,65,42,.28);bo
 .hero small{font-size:18px;color:#5A3F12}
 .datebar{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:8px;align-items:center}
 .datebar button{min-height:48px;padding:0;border-radius:14px;border:1.5px solid #D9C4A3;background:#FFFDF8;font-size:22px}
-.datebar input{display:block;width:100%;min-width:0;max-width:100%;min-height:48px;height:48px;padding:0 8px;font-size:17px;text-align:center;-webkit-appearance:none;appearance:none;overflow:hidden}
+.datebar input{display:block;width:100%;min-width:0;max-width:100%;min-height:48px;height:48px;line-height:45px;padding:0 8px;font-size:17px;text-align:center;-webkit-appearance:none;appearance:none;overflow:hidden}
 .datebar input::-webkit-date-and-time-value{text-align:center;min-width:0}
 .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .tabs button{min-height:56px;border-radius:16px;border:1.5px solid #D9C4A3;background:#FFFDF8;font-size:18px}
@@ -89,7 +89,7 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(168,65,42,.28);bo
 .navbar .in{display:grid;grid-template-columns:.8fr 1.1fr 1.1fr;gap:6px;background:#F1EADB;border-radius:18px;padding:5px}
 .navbar button{min-height:52px;border:0;border-radius:14px;background:transparent;color:#5E4A3D;font-size:17px;padding:0 4px;white-space:nowrap}
 .navbar button.on{background:#FFFDF8;color:#A8412A;font-weight:700;box-shadow:0 2px 6px rgba(110,70,40,.15)}
-.navbar:not(.hidden) ~ main.wrap{padding-top:10px}
+.navbar:not(.hidden) ~ main.wrap{padding-top:10px;min-height:calc(100vh - 80px - env(safe-area-inset-top));min-height:calc(100dvh - 80px - env(safe-area-inset-top))}
 .daygroup{display:flex;flex-direction:column;gap:10px}
 .daygroup h3{font-family:'Jua',sans-serif;font-weight:400;font-size:22px;margin:0;color:#A8412A}
 .fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -107,6 +107,19 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(168,65,42,.28);bo
 #vZoom .vwait{color:#fff;padding:40px 10px;text-align:center}
 #viewer .vbtns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:520px;width:100%;margin:0 auto}
 #viewer .vbtns .btn{min-height:56px}
+#scan{position:fixed;inset:0;z-index:56;background:#1E120A;display:none;flex-direction:column;padding:calc(10px + env(safe-area-inset-top)) 10px calc(12px + env(safe-area-inset-bottom));gap:10px}
+#scan.open{display:flex}
+#scan .vname{color:#fff;font-size:18px;text-align:center}
+#scanStage{flex:1;min-height:0;position:relative;overflow:hidden;touch-action:none}
+#scanEdit{position:absolute;inset:0}
+#scanCanvas{position:absolute}
+#scanSvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#scanPoly{fill:rgba(233,184,87,.18);stroke:#E9B857;stroke-width:3}
+#scan .hdl{position:absolute;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:4px solid #E9B857;background:rgba(255,255,255,.35);pointer-events:none}
+#scanDone{position:absolute;inset:0;overflow:auto;touch-action:pan-y}
+#scanDone img{display:block;width:100%;height:auto;background:#fff}
+#scan .vbtns{display:grid;gap:8px;max-width:520px;width:100%;margin:0 auto}
+#scan .vbtns .btn{min-height:58px}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;max-width:90%;padding:14px 22px;border-radius:999px;background:#3E2A21;color:#fff;font-size:18px;display:none;text-align:center}
 #toast.show{display:block}
 </style>
@@ -170,9 +183,15 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(168,65,42,.28);bo
 <div class="top" style="align-items:center"><h2 id="filesTitle" style="font-size:30px">배송일지(수완)</h2></div>
 <div class="sheetcard">
 <div class="field"><label for="logDate">어느 날 배송일지인가요</label><input id="logDate" type="date"></div>
-<button id="uploadBtn" class="big" type="button">+ 사진·PDF 올리기</button>
+<button id="cameraBtn" class="big" type="button">사진 찍기</button>
+<input id="cameraInput" type="file" accept="image/*" capture="environment" class="hidden">
+<input id="albumInput" type="file" accept="image/*" class="hidden">
+<div class="row2">
+<button id="albumBtn" class="outline" type="button" style="min-height:58px;font-size:18px">앨범에서 고르기</button>
+<button id="uploadBtn" class="outline" type="button" style="min-height:58px;font-size:18px">파일 올리기</button>
+</div>
 <input id="fileInput" type="file" accept="image/*,application/pdf,.pdf,.fp3" multiple class="hidden">
-<div class="hint">사진, PDF, 매장 프로그램 배송일지(.fp3)를 여러 개 한꺼번에 고를 수 있어요. 눌러서 크게 보고, 두 손가락으로 확대할 수 있어요. 배송일이 지나면 다음 날 자동으로 지워져요.</div>
+<div class="hint">사진 찍기·앨범에서 고르기: 전산 화면 사진을 스캔한 문서처럼 깔끔하게 정리해서 올려요. 파일 올리기: 사진·PDF·배송일지(.fp3)를 그대로 올려요. 눌러서 크게 보고, 두 손가락으로 확대할 수 있어요. 배송일이 지나면 다음 날 자동으로 지워져요.</div>
 <div id="filesMsg" class="msg" role="status"></div>
 </div>
 <div id="fileList" style="display:flex;flex-direction:column;gap:22px"></div>
@@ -221,6 +240,22 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(168,65,42,.28);bo
 <button id="ovCancel" class="btn" type="button" style="background:#F1EADB;color:#3E2A21">닫기</button>
 </div>
 </div>
+<!-- 사진 찍기: 귀퉁이 맞추고 정리 -->
+<div id="scan" role="dialog" aria-modal="true" aria-labelledby="scanTip">
+<div id="scanTip" class="vname"></div>
+<div id="scanStage">
+<div id="scanEdit"><canvas id="scanCanvas"></canvas>
+<svg id="scanSvg"><polygon id="scanPoly"/></svg>
+<div class="hdl"></div><div class="hdl"></div><div class="hdl"></div><div class="hdl"></div></div>
+<div id="scanDone" class="hidden"><img id="scanOut" alt="정리된 배송일지"></div>
+</div>
+<div class="vbtns" style="grid-template-columns:1fr 1fr 1.3fr">
+<button id="scanCancel" class="btn" type="button" style="background:#F1EADB;color:#3E2A21">취소</button>
+<button id="scanBack" class="btn" type="button" style="background:#FFFDF8;color:#3E2A21">다시 찍기</button>
+<button id="scanNext" class="btn" type="button" style="background:#E9B857;color:#3E2A21;font-weight:700">다음</button>
+</div>
+</div>
+
 <!-- 일지 크게 보기 -->
 <div id="viewer" role="dialog" aria-modal="true" aria-labelledby="vName">
 <div id="vName" class="vname"></div>
@@ -784,14 +819,14 @@ async function prepareFiles(files) {
   }
   return { out, bad };
 }
-async function uploadFiles(files) {
-  if (uploading || !files.length) return;
+async function uploadFiles(files, ready) {
+  if (uploading || (!files.length && !ready)) return;
   const today = ymd(new Date());
   const date = $("logDate").value && $("logDate").value >= today ? $("logDate").value : today, branch = page;
-  uploading = true; $("uploadBtn").disabled = true; msg($("filesMsg"), "");
+  uploading = true; $("uploadBtn").disabled = true; $("cameraBtn").disabled = true; $("albumBtn").disabled = true; msg($("filesMsg"), "");
   let ok = 0, fail = "";
   $("uploadBtn").textContent = "파일 준비 중…";
-  const { out, bad } = await prepareFiles(files);
+  const { out, bad } = ready || await prepareFiles(files);
   if (bad.length) fail = "사진, PDF, 배송일지(.fp3)만 올릴 수 있어요. (" + bad.join(", ") + ")";
   for (let i = 0; i < out.length; i++) {
     const f = out[i];
@@ -806,10 +841,191 @@ async function uploadFiles(files) {
     if (error) { await supabase.storage.from(BUCKET).remove([path]); fail = setupError(error); continue; }
     ok++;
   }
-  uploading = false; $("uploadBtn").disabled = false; $("uploadBtn").textContent = "+ 사진·PDF 올리기";
+  uploading = false; $("uploadBtn").disabled = false; $("cameraBtn").disabled = false; $("albumBtn").disabled = false; $("uploadBtn").textContent = "파일 올리기";
   if (fail) msg($("filesMsg"), (ok ? ok + "개는 올렸지만, " : "") + "올리지 못한 파일이 있어요: " + fail);
   else toast(ok + "개 올렸어요.");
   if (branch === page) loadLogs();
+}
+
+/* ---------- 사진 찍기: 전산 화면을 찍으면 스캔한 문서처럼 정리 ---------- */
+const scan = { bmp: null, W: 0, H: 0, pts: [], step: 1, result: null };
+function otsu(hist, total) {
+  let sum = 0; for (let i = 0; i < 256; i++) sum += i * hist[i];
+  let sumB = 0, wB = 0, best = 0, th = 128;
+  for (let i = 0; i < 256; i++) {
+    wB += hist[i]; if (!wB) continue; const wF = total - wB; if (!wF) break;
+    sumB += i * hist[i]; const mB = sumB / wB, mF = (sum - sumB) / wF, v = wB * wF * (mB - mF) ** 2;
+    if (v > best) { best = v; th = i; }
+  }
+  return th;
+}
+/* 밝은 화면(문서) 영역을 찾아 네 모서리를 잡아요. 못 찾으면 가장자리 조금 안쪽 */
+function findCorners(bmp) {
+  const s = Math.min(1, 360 / Math.max(bmp.width, bmp.height));
+  const w = Math.max(8, Math.round(bmp.width * s)), h = Math.max(8, Math.round(bmp.height * s));
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(bmp, 0, 0, w, h);
+  const d = g.getImageData(0, 0, w, h).data, gray = new Uint8Array(w * h), hist = new Array(256).fill(0);
+  for (let i = 0; i < w * h; i++) { const v = (d[i * 4] * 299 + d[i * 4 + 1] * 587 + d[i * 4 + 2] * 114) / 1000 | 0; gray[i] = v; hist[v]++; }
+  const th = otsu(hist, w * h), lab = new Int32Array(w * h), stack = [];
+  let bestN = 0, bestId = 0, id = 0;
+  for (let p = 0; p < w * h; p++) {
+    if (lab[p] || gray[p] <= th) continue;
+    id++; let n = 0; stack.push(p); lab[p] = id;
+    while (stack.length) {
+      const q = stack.pop(); n++; const x = q % w, y = (q / w) | 0;
+      for (const r of [x > 0 ? q - 1 : -1, x < w - 1 ? q + 1 : -1, y > 0 ? q - w : -1, y < h - 1 ? q + w : -1])
+        if (r >= 0 && !lab[r] && gray[r] > th) { lab[r] = id; stack.push(r); }
+    }
+    if (n > bestN) { bestN = n; bestId = id; }
+  }
+  const inset = () => [[.06, .06], [.94, .06], [.94, .94], [.06, .94]].map(([a, b]) => [a * bmp.width, b * bmp.height]);
+  if (bestN < w * h * 0.15) return inset();
+  let tl = null, tr = null, br = null, bl = null;
+  for (let p = 0; p < w * h; p++) {
+    if (lab[p] !== bestId) continue; const x = p % w, y = (p / w) | 0;
+    if (!tl || x + y < tl[0] + tl[1]) tl = [x, y];
+    if (!br || x + y > br[0] + br[1]) br = [x, y];
+    if (!tr || x - y > tr[0] - tr[1]) tr = [x, y];
+    if (!bl || y - x > bl[1] - bl[0]) bl = [x, y];
+  }
+  const q = [tl, tr, br, bl].map(([x, y]) => [(x + .5) / s, (y + .5) / s]);
+  const area = Math.abs(q.reduce((a, p, i) => { const n = q[(i + 1) % 4]; return a + p[0] * n[1] - n[0] * p[1]; }, 0)) / 2;
+  return area > bmp.width * bmp.height * 0.12 ? q : inset();
+}
+/* 네 점 → 네 점 원근 변환 계수 */
+function homography(src, dst) {
+  const A = [], b = [];
+  for (let i = 0; i < 4; i++) {
+    const [x, y] = src[i], [u, v] = dst[i];
+    A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u);
+    A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v);
+  }
+  for (let i = 0; i < 8; i++) {
+    let m = i; for (let r = i + 1; r < 8; r++) if (Math.abs(A[r][i]) > Math.abs(A[m][i])) m = r;
+    [A[i], A[m]] = [A[m], A[i]]; [b[i], b[m]] = [b[m], b[i]];
+    for (let r = 0; r < 8; r++) if (r !== i) { const f = A[r][i] / A[i][i]; for (let k = i; k < 8; k++) A[r][k] -= f * A[i][k]; b[r] -= f * b[i]; }
+  }
+  return b.map((v, i) => v / A[i][i]).concat(1);
+}
+/* 펴고(원근 보정) → 배경은 하얗게, 글씨는 진하게 */
+function scanClean(bmp, q, clean) {
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  let ow = Math.max(dist(q[0], q[1]), dist(q[3], q[2])), oh = Math.max(dist(q[0], q[3]), dist(q[1], q[2]));
+  const k = Math.min(1, 2000 / Math.max(ow, oh)); ow = Math.round(ow * k); oh = Math.round(oh * k);
+  const sc = document.createElement("canvas"); sc.width = bmp.width; sc.height = bmp.height;
+  const sg = sc.getContext("2d", { willReadFrequently: true }); sg.drawImage(bmp, 0, 0);
+  const S = sg.getImageData(0, 0, bmp.width, bmp.height).data, SW = bmp.width, SH = bmp.height;
+  const Hm = homography([[0, 0], [ow, 0], [ow, oh], [0, oh]], q);
+  const out = document.createElement("canvas"); out.width = ow; out.height = oh;
+  const og = out.getContext("2d"), O = og.createImageData(ow, oh), D = O.data;
+  const gray = new Float32Array(ow * oh);
+  for (let y = 0; y < oh; y++) for (let x = 0; x < ow; x++) {
+    const z = Hm[6] * x + Hm[7] * y + 1, sx = (Hm[0] * x + Hm[1] * y + Hm[2]) / z, sy = (Hm[3] * x + Hm[4] * y + Hm[5]) / z;
+    const x0 = Math.max(0, Math.min(SW - 2, sx | 0)), y0 = Math.max(0, Math.min(SH - 2, sy | 0)), fx = sx - x0, fy = sy - y0;
+    const o = y * ow + x;
+    for (let ch = 0; ch < 3; ch++) {
+      const i = (y0 * SW + x0) * 4 + ch;
+      const v = (S[i] * (1 - fx) + S[i + 4] * fx) * (1 - fy) + (S[i + SW * 4] * (1 - fx) + S[i + SW * 4 + 4] * fx) * fy;
+      D[o * 4 + ch] = v;
+    }
+    D[o * 4 + 3] = 255;
+    gray[o] = D[o * 4] * .299 + D[o * 4 + 1] * .587 + D[o * 4 + 2] * .114;
+  }
+  if (clean) {
+    /* 배경 밝기 추정: 작게 줄여 가장 밝은 값 → 넓게 흐리게 */
+    const cs = 24, bw = Math.ceil(ow / cs), bh = Math.ceil(oh / cs), bg = new Float32Array(bw * bh);
+    for (let y = 0; y < oh; y++) for (let x = 0; x < ow; x++) { const j = ((y / cs) | 0) * bw + ((x / cs) | 0); if (gray[y * ow + x] > bg[j]) bg[j] = gray[y * ow + x]; }
+    const bgB = new Float32Array(bw * bh);
+    for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
+      let s = 0, n = 0;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const yy = y + dy, xx = x + dx; if (yy >= 0 && yy < bh && xx >= 0 && xx < bw) { s += bg[yy * bw + xx]; n++; } }
+      bgB[y * bw + x] = s / n;
+    }
+    for (let y = 0; y < oh; y++) for (let x = 0; x < ow; x++) {
+      /* 화면 줄무늬(모아레)를 줄이려고 이웃 점과 살짝 섞기 */
+      const o = y * ow + x, gx = x < ow - 1 ? 1 : 0, gy = y < oh - 1 ? ow : 0;
+      const g0 = (gray[o] * 2 + gray[o + gx] + gray[o + gy]) / 4;
+      const fx = Math.min(bw - 1.001, Math.max(0, x / cs - .5)), fy = Math.min(bh - 1.001, Math.max(0, y / cs - .5));
+      const ix = fx | 0, iy = fy | 0, ax = fx - ix, ay = fy - iy;
+      const b0 = bgB[iy * bw + ix] * (1 - ax) + bgB[iy * bw + Math.min(bw - 1, ix + 1)] * ax;
+      const b1 = bgB[Math.min(bh - 1, iy + 1) * bw + ix] * (1 - ax) + bgB[Math.min(bh - 1, iy + 1) * bw + Math.min(bw - 1, ix + 1)] * ax;
+      let v = g0 / Math.max(40, b0 * (1 - ay) + b1 * ay);       // 0~1, 배경이 1
+      v = Math.min(1, Math.max(0, (v - 0.35) / 0.5));            // 대비 올리기
+      v = Math.pow(v, 1.8);                                       // 글씨는 더 진하게
+      const c = v > 0.92 ? 255 : v * 255;
+      D[o * 4] = D[o * 4 + 1] = D[o * 4 + 2] = c;
+    }
+  }
+  og.putImageData(O, 0, 0);
+  return out;
+}
+function scanDraw() {
+  const st = $("scanStage"), cv = $("scanCanvas");
+  const r = Math.min(st.clientWidth / scan.W, st.clientHeight / scan.H);
+  const w = scan.W * r, h = scan.H * r, ox = (st.clientWidth - w) / 2, oy = (st.clientHeight - h) / 2;
+  scan.view = { r, ox, oy };
+  cv.style.width = w + "px"; cv.style.height = h + "px"; cv.style.left = ox + "px"; cv.style.top = oy + "px";
+  const sp = scan.pts.map(([x, y]) => [ox + x * r, oy + y * r]);
+  document.querySelectorAll("#scanStage .hdl").forEach((el, i) => { el.style.left = sp[i][0] + "px"; el.style.top = sp[i][1] + "px"; });
+  $("scanPoly").setAttribute("points", sp.map((p) => p.join(",")).join(" "));
+}
+async function openScan(file) {
+  try { scan.bmp = await createImageBitmap(file, { imageOrientation: "from-image" }); }
+  catch (e) { toast("사진을 열지 못했어요."); return; }
+  scan.W = scan.bmp.width; scan.H = scan.bmp.height; scan.name = file.name;
+  const cv = $("scanCanvas"), k = Math.min(1, 1400 / Math.max(scan.W, scan.H));
+  cv.width = Math.round(scan.W * k); cv.height = Math.round(scan.H * k);
+  cv.getContext("2d").drawImage(scan.bmp, 0, 0, cv.width, cv.height);
+  scan.pts = findCorners(scan.bmp);
+  scanStep(1); $("scan").classList.add("open"); requestAnimationFrame(scanDraw);
+}
+function scanStep(n) {
+  scan.step = n;
+  $("scanEdit").classList.toggle("hidden", n !== 1); $("scanDone").classList.toggle("hidden", n !== 2);
+  $("scanTip").textContent = n === 1 ? "동그라미 4개를 화면(종이) 네 귀퉁이에 맞춰 주세요" : "이렇게 저장할까요? 저장한 뒤 눌러서 확대해 볼 수 있어요";
+  $("scanBack").textContent = n === 1 ? (scan.src === "albumInput" ? "다른 사진" : "다시 찍기") : "귀퉁이 다시";
+  $("scanNext").textContent = n === 1 ? "다음" : "저장하기";
+}
+function closeScan() { $("scan").classList.remove("open"); scan.bmp?.close?.(); scan.bmp = null; scan.result = null; $("scanOut").removeAttribute("src"); }
+async function scanNext() {
+  if (scan.step === 1) {
+    $("scanNext").disabled = true; $("scanNext").textContent = "정리 중…";
+    await new Promise((r) => setTimeout(r, 30));
+    try {
+      const c = scanClean(scan.bmp, scan.pts, true);
+      scan.result = await canvasBlob(c);
+      $("scanOut").src = URL.createObjectURL(scan.result);
+      scanStep(2);
+    } catch (e) { toast("사진을 정리하지 못했어요."); scanStep(1); }
+    $("scanNext").disabled = false;
+    return;
+  }
+  const blob = scan.result; if (!blob) return;
+  const t = new Date(), name = `배송일지 사진 ${z(t.getHours())}:${z(t.getMinutes())}`;
+  closeScan();
+  uploadFiles([], { out: [{ name, body: blob, type: "image/jpeg", ext: "jpg", kind: "image" }], bad: [] });
+}
+function initScan() {
+  const st = $("scanStage"); let drag = -1;
+  const pos = (e) => { const r = st.getBoundingClientRect(), v = scan.view; return [Math.min(scan.W, Math.max(0, (e.clientX - r.left - v.ox) / v.r)), Math.min(scan.H, Math.max(0, (e.clientY - r.top - v.oy) / v.r))]; };
+  st.addEventListener("pointerdown", (e) => {
+    if (scan.step !== 1) return;
+    const p = pos(e); let best = Infinity;
+    scan.pts.forEach((q, i) => { const d = Math.hypot((q[0] - p[0]) * scan.view.r, (q[1] - p[1]) * scan.view.r); if (d < best) { best = d; drag = i; } });
+    if (best > 70) { drag = -1; return; }
+    st.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  st.addEventListener("pointermove", (e) => { if (drag < 0) return; scan.pts[drag] = pos(e); scanDraw(); });
+  const end = () => { drag = -1; };
+  st.addEventListener("pointerup", end); st.addEventListener("pointercancel", end);
+  $("cameraBtn").addEventListener("click", () => $("cameraInput").click());
+  $("albumBtn").addEventListener("click", () => $("albumInput").click());
+  ["cameraInput", "albumInput"].forEach((id) => $(id).addEventListener("change", () => { const f = $(id).files[0]; $(id).value = ""; if (f) { scan.src = id; openScan(f); } }));
+  $("scanBack").addEventListener("click", () => { if (scan.step === 2) scanStep(1); else { const src = scan.src || "cameraInput"; closeScan(); $(src).click(); } });
+  $("scanNext").addEventListener("click", scanNext);
+  $("scanCancel").addEventListener("click", closeScan);
+  window.addEventListener("resize", () => { if ($("scan").classList.contains("open") && scan.step === 1) scanDraw(); });
 }
 
 /* 크게 보기: 두 손가락으로 벌리기, 두 번 톡톡, ＋/－ 버튼으로 확대 */
@@ -966,7 +1182,7 @@ async function deleteLog() {
   $("vDel").addEventListener("click", deleteLog);
   $("vIn").addEventListener("click", () => zoomBy(1.6));
   $("vOut").addEventListener("click", () => zoomBy(1 / 1.6));
-  initZoom();
+  initZoom(); initScan();
 
   $("ovCancel").addEventListener("click", () => $("overlay").classList.remove("open"));
   $("overlay").addEventListener("click", (e) => { if (e.target === $("overlay")) $("overlay").classList.remove("open"); });
