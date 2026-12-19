@@ -184,7 +184,9 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(168,65,42,.28);bo
 <main id="filesView" class="wrap hidden">
 <div class="top" style="align-items:center"><h2 id="filesTitle" style="font-size:30px">배송일지(수완)</h2></div>
 <div class="sheetcard">
-<div class="field"><label for="logDate">어느 날 배송일지인가요</label><input id="logDate" type="date"></div>
+<div class="field"><label for="logDate">어느 날 배송일지인가요</label>
+<div class="seg c2" id="dayPick"><button type="button" data-d="0">오늘</button><button type="button" data-d="1">내일</button></div>
+<input id="logDate" type="date"></div>
 <button id="cameraBtn" class="big" type="button">사진 찍기</button>
 <input id="cameraInput" type="file" accept="image/*" capture="environment" class="hidden">
 <input id="albumInput" type="file" accept="image/*" multiple class="hidden">
@@ -279,7 +281,7 @@ const SUPABASE_URL = "https://vtgmhlhewzbwcejsjcyh.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_PEVpPnsx8FmsqHqqugwFRw_xfp8R0hH";
 const STORE_ADDRESS = "광주광역시 광산구 수완동 떡보의하루 수완점";
 const TABLE = "delivery_orders";
-const APP_VERSION = "2026-12-19-4";
+const APP_VERSION = "2026-12-19-5";
 /* 앱이 예전 화면을 붙잡고 있지 않게: 새 버전이 올라와 있으면 바로 새로 불러와요 */
 async function checkUpdate() {
   try {
@@ -673,6 +675,10 @@ const LOG_TABLE = "delivery_logs", BUCKET = "delivery-logs";
 const BRANCH = { suwan: "배송일지(수완)", jinwol: "배송일지(진월)" };
 const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/";
 let page = "delivery", logs = [], logSeq = 0, viewing = null, viewSeq = 0, uploading = false;
+function dayAfter(n) { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); }
+function syncDayPick() {
+  $("dayPick").querySelectorAll("button").forEach((b) => b.classList.toggle("on", $("logDate").value === dayAfter(Number(b.dataset.d))));
+}
 function goPage(v) {
   page = v;
   document.querySelectorAll("#navTabs button").forEach((b) => b.classList.toggle("on", b.dataset.v === v));
@@ -680,7 +686,8 @@ function goPage(v) {
   $("filesTitle").textContent = BRANCH[v];
   const today = ymd(new Date());
   $("logDate").min = today;
-  if (!$("logDate").value || $("logDate").value < today) $("logDate").value = today;
+  if (!$("logDate").value || $("logDate").value < today) $("logDate").value = dayAfter(1);   /* 보통 전날 뽑아 두니 기본은 내일 */
+  syncDayPick();
   msg($("filesMsg"), "");
   show("filesView"); loadLogs();
 }
@@ -816,10 +823,11 @@ async function prepareFiles(files) {
     const isPdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name);
     if (/\.fp3$/i.test(f.name)) {
       try {
-        const pages = fp3ToPages(await f.text()), base = f.name.replace(/\.fp3$/i, "");
+        const xml = await f.text(), pages = fp3ToPages(xml), base = f.name.replace(/\.fp3$/i, "");
+        const fdate = xml.match(/배송일자\s*:\s*(\d{4}-\d{2}-\d{2})/)?.[1] || null;   /* 파일 안의 배송일자를 그대로 써요 */
         for (let i = 0; i < pages.length; i++) {
           const blob = await canvasBlob(pages[i]);
-          out.push({ name: pages.length > 1 ? `${base} (${i + 1}/${pages.length}쪽)` : base, body: blob, type: "image/jpeg", ext: "jpg", kind: "image" });
+          out.push({ name: pages.length > 1 ? `${base} (${i + 1}/${pages.length}쪽)` : base, body: blob, type: "image/jpeg", ext: "jpg", kind: "image", date: fdate });
         }
       } catch (e) { bad.push(f.name); }
     } else if (isPdf) out.push({ name: f.name, body: f, type: "application/pdf", ext: "pdf", kind: "pdf" });
@@ -843,11 +851,11 @@ async function uploadFiles(files, ready) {
   for (let i = 0; i < out.length; i++) {
     const f = out[i];
     $("uploadBtn").textContent = `올리는 중… (${i + 1}/${out.length})`;
-    const path = `${user.id}/${branch}/${date}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${f.ext}`;
+    const path = `${user.id}/${branch}/${f.date && f.date >= today ? f.date : date}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${f.ext}`;
     const up = await supabase.storage.from(BUCKET).upload(path, f.body, { contentType: f.type, upsert: false });
     if (up.error) { fail = setupError(up.error); continue; }
     const { error } = await supabase.from(LOG_TABLE).insert({
-      user_id: user.id, branch, log_date: date, file_path: path,
+      user_id: user.id, branch, log_date: f.date && f.date >= today ? f.date : date, file_path: path,
       file_name: f.name, file_type: f.kind, file_size: f.body.size
     });
     if (error) { await supabase.storage.from(BUCKET).remove([path]); fail = setupError(error); continue; }
@@ -924,7 +932,8 @@ function homography(src, dst) {
 function scanClean(bmp, q, clean) {
   const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   let ow = Math.max(dist(q[0], q[1]), dist(q[3], q[2])), oh = Math.max(dist(q[0], q[3]), dist(q[1], q[2]));
-  const k = Math.min(1, 2000 / Math.max(ow, oh)); ow = Math.round(ow * k); oh = Math.round(oh * k);
+  /* 글씨가 작게 찍혀도 읽히게: 너무 작으면 키우고(가로 1800 이상), 너무 크면 3000까지만 */
+  const k = Math.min(3000 / Math.max(ow, oh), Math.max(1, 1800 / ow)); ow = Math.round(ow * k); oh = Math.round(oh * k);
   const sc = document.createElement("canvas"); sc.width = bmp.width; sc.height = bmp.height;
   const sg = sc.getContext("2d", { willReadFrequently: true }); sg.drawImage(bmp, 0, 0);
   const S = sg.getImageData(0, 0, bmp.width, bmp.height).data, SW = bmp.width, SH = bmp.height;
@@ -945,6 +954,19 @@ function scanClean(bmp, q, clean) {
     gray[o] = D[o * 4] * .299 + D[o * 4 + 1] * .587 + D[o * 4 + 2] * .114;
   }
   if (clean) {
+    /* 선명하게: 살짝 흐리게 해서 화면 줄무늬를 없앤 뒤, 글씨 가장자리를 또렷하게(언샤프) */
+    const boxBlur = (src, r) => {
+      const tmp = new Float32Array(src.length), dst = new Float32Array(src.length), n = 2 * r + 1;
+      for (let y = 0; y < oh; y++) { let a = 0; const o = y * ow;
+        for (let x = -r; x <= r; x++) a += src[o + Math.min(ow - 1, Math.max(0, x))];
+        for (let x = 0; x < ow; x++) { tmp[o + x] = a / n; a += src[o + Math.min(ow - 1, x + r + 1)] - src[o + Math.max(0, x - r)]; } }
+      for (let x = 0; x < ow; x++) { let a = 0;
+        for (let y = -r; y <= r; y++) a += tmp[Math.min(oh - 1, Math.max(0, y)) * ow + x];
+        for (let y = 0; y < oh; y++) { dst[y * ow + x] = a / n; a += tmp[Math.min(oh - 1, y + r + 1) * ow + x] - tmp[Math.max(0, y - r) * ow + x]; } }
+      return dst;
+    };
+    const soft = boxBlur(gray, 1), wide = boxBlur(soft, Math.max(2, Math.round(ow / 700)));
+    for (let i = 0; i < gray.length; i++) gray[i] = Math.min(255, Math.max(0, soft[i] + 1.2 * (soft[i] - wide[i])));
     /* 배경 밝기 추정: 작게 줄여 가장 밝은 값 → 넓게 흐리게 */
     const cs = 24, bw = Math.ceil(ow / cs), bh = Math.ceil(oh / cs), bg = new Float32Array(bw * bh);
     for (let y = 0; y < oh; y++) for (let x = 0; x < ow; x++) { const j = ((y / cs) | 0) * bw + ((x / cs) | 0); if (gray[y * ow + x] > bg[j]) bg[j] = gray[y * ow + x]; }
@@ -956,15 +978,14 @@ function scanClean(bmp, q, clean) {
     }
     for (let y = 0; y < oh; y++) for (let x = 0; x < ow; x++) {
       /* 화면 줄무늬(모아레)를 줄이려고 이웃 점과 살짝 섞기 */
-      const o = y * ow + x, gx = x < ow - 1 ? 1 : 0, gy = y < oh - 1 ? ow : 0;
-      const g0 = (gray[o] * 2 + gray[o + gx] + gray[o + gy]) / 4;
+      const o = y * ow + x, g0 = gray[o];
       const fx = Math.min(bw - 1.001, Math.max(0, x / cs - .5)), fy = Math.min(bh - 1.001, Math.max(0, y / cs - .5));
       const ix = fx | 0, iy = fy | 0, ax = fx - ix, ay = fy - iy;
       const b0 = bgB[iy * bw + ix] * (1 - ax) + bgB[iy * bw + Math.min(bw - 1, ix + 1)] * ax;
       const b1 = bgB[Math.min(bh - 1, iy + 1) * bw + ix] * (1 - ax) + bgB[Math.min(bh - 1, iy + 1) * bw + Math.min(bw - 1, ix + 1)] * ax;
       let v = g0 / Math.max(40, b0 * (1 - ay) + b1 * ay);       // 0~1, 배경이 1
-      v = Math.min(1, Math.max(0, (v - 0.35) / 0.5));            // 대비 올리기
-      v = Math.pow(v, 1.8);                                       // 글씨는 더 진하게
+      v = Math.min(1, Math.max(0, (v - 0.3) / 0.58));            // 대비 올리기
+      v = Math.pow(v, 1.35);                                      // 글씨는 조금 더 진하게 (너무 세면 한글 획이 뭉쳐요)
       const c = v > 0.92 ? 255 : v * 255;
       D[o * 4] = D[o * 4 + 1] = D[o * 4 + 2] = c;
     }
@@ -1052,6 +1073,8 @@ function initScan() {
   const end = () => { drag = -1; };
   st.addEventListener("pointerup", end); st.addEventListener("pointercancel", end);
   $("cameraBtn").addEventListener("click", () => $("cameraInput").click());
+  $("dayPick").addEventListener("click", (e) => { const b = e.target.closest("button[data-d]"); if (!b) return; $("logDate").value = dayAfter(Number(b.dataset.d)); syncDayPick(); });
+  $("logDate").addEventListener("change", syncDayPick);
   $("albumBtn").addEventListener("click", () => $("albumInput").click());
   ["cameraInput", "albumInput"].forEach((id) => $(id).addEventListener("change", () => {
     const fs = [...$(id).files]; $(id).value = ""; if (!fs.length) return;
