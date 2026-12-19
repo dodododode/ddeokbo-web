@@ -37,6 +37,10 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(168,65,42,.28);bo
 .seg button{min-height:56px;border-radius:16px;border:1.5px solid #D9C4A3;background:#fff;color:#3E2A21;font-size:18px}
 .seg button.on{border-color:transparent;background:#A8412A;color:#fff}
 .seg.green button.on{background:#4F7040}
+.seg.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.seg.pos button{min-height:64px;font-size:22px;font-weight:700}
+.seg.pos button.auto{font-size:18px;font-weight:400}
+.slotlist{font-size:18px;line-height:1.6;background:#FBF4E8;border-radius:14px;padding:10px 14px;overflow-wrap:anywhere}
 .msg{display:none;padding:12px 14px;border-radius:14px;font-size:17px;white-space:pre-wrap}
 .msg.show{display:block}.msg.err{background:#FBE3DD;color:#8A2A18}.msg.ok{background:#E7F0DC;color:#3F5F32}
 .hero{background:#F6E2B8;border-radius:24px;padding:20px 22px;display:flex;align-items:baseline;justify-content:space-between;gap:8px}
@@ -146,17 +150,15 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(168,65,42,.28);bo
 <div class="field"><div class="lbl">희망 시간</div>
 <div class="seg c3" data-group="time"><button type="button" data-v="morning" class="on">오전</button><button type="button" data-v="afternoon">오후</button><button type="button" data-v="specific">시간 지정</button></div></div>
 <div id="specificField" class="field hidden"><label for="fSpecific">몇 시에 가나요</label><select id="fSpecific"></select></div>
+<div class="field"><div class="lbl" id="posTitle">오전 중에 몇 번째로 갈까요</div>
+<div id="posBtns" class="seg c4 pos" data-group="order" role="group" aria-labelledby="posTitle"></div>
+<div id="posList" class="slotlist"></div>
+<div class="hint">자동: 가까운 곳끼리 알아서 넣어요. 이미 정한 순서는 그대로 둬요.</div></div>
 <div class="field"><div class="lbl">전달 방식</div>
 <div class="seg c2 green" data-group="delivery"><button type="button" data-v="door" class="on">문 앞 전달</button><button type="button" data-v="direct">직접 전달</button></div></div>
 <div class="field"><div class="lbl">결제</div>
 <div class="seg c2 green" data-group="pay"><button type="button" data-v="completed" class="on">결제완료</button><button type="button" data-v="onsite">현장결제</button></div></div>
 <div class="field"><label for="fAmount">결제 금액</label><input id="fAmount" type="number" inputmode="numeric" min="0" step="1" value="0"></div>
-</div>
-<div class="sheetcard">
-<div class="field"><div class="lbl">가는 순서</div>
-<div class="seg c2" data-group="order"><button type="button" data-v="auto" class="on">자동으로 정리</button><button type="button" data-v="manual">내가 정하기</button></div>
-<div class="hint">자동: 시간과 거리 순으로 알아서 맞춰요</div></div>
-<div id="orderField" class="field hidden"><label for="fPos">몇 번째로 갈까요</label><select id="fPos"></select><div id="posList" class="hint"></div></div>
 </div>
 <div id="formMsg" class="msg" role="status"></div>
 <div class="bottom"><button id="saveBtn" class="big" type="submit">저장하기</button></div>
@@ -280,6 +282,33 @@ function timeValue(o) {
   if (o.time_type === "specific") return timeToMinutes(o.specific_time) ?? 24 * 60;
   return o.time_type === "morning" ? 12 * 60 : 18 * 60;
 }
+function slotKey(o) { return timeGroup(o) === 0 ? "0-" + timeValue(o) : String(timeGroup(o)); }
+function slotCmp(a, b) {
+  const [ag, at = 0] = a.split("-").map(Number), [bg, bt = 0] = b.split("-").map(Number);
+  return ag !== bg ? ag - bg : at - bt;
+}
+/* 이미 있는 순서는 건드리지 않고, 같은 시간대 안의 pos번째(없으면 맨 뒤, "auto"면 가까운 곳)에 끼워 넣기 */
+function insertInSlot(pending, item, pos) {
+  const key = slotKey(item);
+  const idx = pending.map((o, i) => (slotKey(o) === key ? i : -1)).filter((i) => i >= 0);
+  let at;
+  if (!idx.length) {
+    at = pending.findIndex((o) => slotCmp(slotKey(o), key) > 0);
+    if (at < 0) at = pending.length;
+  } else if (pos === "auto") {
+    let best = Infinity;
+    for (let k = 0; k <= idx.length; k++) {
+      const prev = k === 0 ? (idx[0] > 0 ? pending[idx[0] - 1].address : STORE_ADDRESS) : pending[idx[k - 1]].address;
+      const nxt = k < idx.length ? pending[idx[k]].address : null;
+      const cost = addrDistance(prev, item.address) + (nxt ? addrDistance(item.address, nxt) - addrDistance(prev, nxt) : 0);
+      if (cost < best) { best = cost; at = k < idx.length ? idx[k] : idx[idx.length - 1] + 1; }
+    }
+  } else {
+    const p = Math.max(1, Number(pos) || 1);
+    at = p <= idx.length ? idx[p - 1] : idx[idx.length - 1] + 1;
+  }
+  const out = [...pending]; out.splice(at, 0, item); return out;
+}
 function normAddr(a) {
   return String(a || "").toLowerCase().replace(/대한민국|광주광역시|광주시/g, " ").replace(/[(),.\-]/g, " ").replace(/\s+/g, " ").trim();
 }
@@ -381,17 +410,17 @@ function render() {
     $("orders").innerHTML = `<div class="empty">${orders.length ? "이 목록에는 배송이 없어요." : "이 날은 등록된 배송이 없어요."}</div>`;
     return;
   }
-  let n = 0;
+  const slotN = {};
   $("orders").innerHTML = list.map((o) => {
     if (o.status === "done") {
       return `<div class="donerow"><div class="ck"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><div class="t">${esc(o.customer_name)} · ${esc(timeLabel(o))}</div><button type="button" data-a="undo" data-id="${esc(o.id)}">되돌리기</button></div>`;
     }
-    n += 1;
+    const sk = slotKey(o); slotN[sk] = (slotN[sk] || 0) + 1;
     const isFocus = !!markOrder && String(markOrder.id) === String(o.id);
     const onsite = o.payment_type === "onsite";
     const noteText = [o.delivery_type === "direct" ? "직접 전달" : "문 앞 전달", o.customer_note].filter(Boolean).join(" · ");
     return `<div class="card${isFocus ? " focus" : ""}" data-card="${esc(o.id)}">
-<div class="head"><div class="when">${n}번 · ${esc(timeLabel(o))}</div><div class="pill ${onsite ? "warn" : "ok"}">${onsite ? "현장결제" : "결제완료"}</div></div>
+<div class="head"><div class="when">${esc(timeLabel(o))} ${slotN[sk]}번</div><div class="pill ${onsite ? "warn" : "ok"}">${onsite ? "현장결제" : "결제완료"}</div></div>
 <div class="name">${esc(o.customer_name)}</div>
 <div class="addr">${esc(o.address)}</div>
 <div class="note">${esc(noteText)}</div>
@@ -456,29 +485,41 @@ function openForm() {
   $("fAmount").value = "0";
   Object.assign(pick, { time: "morning", delivery: "door", pay: "completed", order: "auto" });
   syncSeg(); msg($("formMsg"), "");
-  show("formView");
+  show("formView"); refreshPos();
 }
 function syncSeg() {
   document.querySelectorAll(".seg").forEach((g) => {
     g.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === pick[g.dataset.group]));
   });
   $("specificField").classList.toggle("hidden", pick.time !== "specific");
-  $("orderField").classList.toggle("hidden", pick.order !== "manual");
+}
+let posSeq = 0, posCount = 0;
+function draftSlot() {
+  return { time_type: pick.time, specific_time: pick.time === "specific" ? $("fSpecific").value : null };
+}
+function drawPosBtns() {
+  const n = posCount;
+  if (pick.order !== "auto" && Number(pick.order) > n + 1) pick.order = "auto";
+  $("posBtns").innerHTML = `<button type="button" data-v="auto" class="auto">자동</button>` +
+    Array.from({ length: n + 1 }, (_, i) => `<button type="button" data-v="${i + 1}">${i + 1}번</button>`).join("");
+  $("posBtns").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === String(pick.order)));
 }
 async function refreshPos() {
-  if (pick.order !== "manual") return;
-  const date = $("fDate").value; if (!date) return;
+  const date = $("fDate").value; const seq = ++posSeq;
+  const label = timeLabel(draftSlot());
+  $("posTitle").textContent = label + " 중에 몇 번째로 갈까요";
+  if (!date) return;
   $("posList").textContent = "불러오는 중이에요…";
   const { data, error } = await supabase.from(TABLE).select("*").eq("user_id", user.id).eq("delivery_date", date)
     .order("sort_order", { ascending: true }).order("created_at", { ascending: true });
-  if (error) { $("posList").textContent = "순서를 불러오지 못했어요."; return; }
-  const pending = (data || []).filter((o) => o.status !== "done");
-  const n = pending.length;
-  $("fPos").innerHTML = Array.from({ length: n + 1 }, (_, i) => `<option value="${i + 1}">${i + 1}번째${i === n ? " (맨 뒤)" : ""}</option>`).join("");
-  $("fPos").value = String(n + 1);
-  $("posList").innerHTML = n
-    ? "지금 순서: " + pending.map((o, i) => `${i + 1}. ${esc(o.customer_name)}`).join(" · ")
-    : "이 날은 아직 등록된 배송이 없어요. 1번째로 들어가요.";
+  if (seq !== posSeq) return;
+  if (error) { posCount = 0; drawPosBtns(); $("posList").textContent = "순서를 불러오지 못했어요."; return; }
+  const key = slotKey(draftSlot());
+  const same = (data || []).filter((o) => o.status !== "done" && slotKey(o) === key);
+  posCount = same.length; drawPosBtns();
+  $("posList").innerHTML = same.length
+    ? `지금 ${esc(label)} 순서<br>` + same.map((o, i) => `${i + 1}번 ${esc(o.customer_name)}`).join("<br>")
+    : `${esc(label)}에는 아직 배송이 없어요.`;
 }
 async function saveOrder(e) {
   e.preventDefault();
@@ -494,30 +535,27 @@ async function saveOrder(e) {
     payment_amount: Number.isFinite(amount) && amount > 0 ? amount : 0,
     payment_status: pick.pay === "completed" ? "done" : "pending",
     status: "pending", customer_note: $("fMemo").value.trim(),
-    sort_order: (date === $("viewDate").value ? orders.length : 0) + 1
+    sort_order: 9999
   };
   busy = true; $("saveBtn").disabled = true; $("saveBtn").textContent = "저장 중…"; msg($("formMsg"), "");
   try {
-    const manual = pick.order === "manual";
-    const pos = Number($("fPos").value) || 1;
+    const pos = pick.order;
     const { data: saved, error } = await supabase.from(TABLE).insert(row).select().single();
     if (error) throw error;
-    let orderFailed = false;
-    if (manual) {
-      try {
-        const { data: cur, error: e2 } = await supabase.from(TABLE).select("*").eq("user_id", user.id).eq("delivery_date", date)
-          .order("sort_order", { ascending: true }).order("created_at", { ascending: true });
-        if (e2) throw e2;
-        const pending = (cur || []).filter((o) => o.status !== "done" && o.id !== saved.id);
-        const done = (cur || []).filter((o) => o.status === "done");
-        pending.splice(Math.min(Math.max(pos, 1), pending.length + 1) - 1, 0, saved);
-        await saveSequence([...pending, ...done]);
-      } catch (e3) { orderFailed = true; }
-    }
+    let orderFailed = false, placed = 0;
+    try {
+      const { data: cur, error: e2 } = await supabase.from(TABLE).select("*").eq("user_id", user.id).eq("delivery_date", date)
+        .order("sort_order", { ascending: true }).order("created_at", { ascending: true });
+      if (e2) throw e2;
+      const pending = (cur || []).filter((o) => o.status !== "done" && o.id !== saved.id);
+      const done = (cur || []).filter((o) => o.status === "done");
+      const next = insertInSlot(pending, saved, pos);
+      placed = next.filter((o) => slotKey(o) === slotKey(saved)).findIndex((o) => o.id === saved.id) + 1;
+      await saveSequence([...next, ...done]);
+    } catch (e3) { orderFailed = true; }
     $("viewDate").value = date;
     show("listView"); await load();
-    if (!manual) await autoRoute(true);
-    toast(orderFailed ? "저장은 됐지만 순서를 못 맞췄어요. 목록에서 바꿔 주세요." : manual ? pos + "번째로 저장했어요." : "저장했어요.");
+    toast(orderFailed ? "저장은 됐지만 순서를 못 맞췄어요. 목록에서 바꿔 주세요." : timeLabel(saved) + " " + placed + "번으로 저장했어요.");
   } catch (err) {
     msg($("formMsg"), "저장하지 못했어요: " + err.message);
   } finally {
@@ -564,9 +602,10 @@ async function saveOrder(e) {
   $("orderForm").addEventListener("click", (e) => {
     const b = e.target.closest(".seg button"); if (!b) return;
     pick[b.closest(".seg").dataset.group] = b.dataset.v; syncSeg();
-    if (b.closest(".seg").dataset.group === "order") refreshPos();
+    if (b.closest(".seg").dataset.group === "time") refreshPos();
   });
   $("fDate").addEventListener("change", refreshPos);
+  $("fSpecific").addEventListener("change", refreshPos);
   $("resume").addEventListener("click", focusMark);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && user && !$("listView").classList.contains("hidden") && getMark()) { wantScroll = true; load(); }
