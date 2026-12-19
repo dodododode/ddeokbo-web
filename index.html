@@ -83,6 +83,28 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(168,65,42,.28);bo
 #overlay.open{display:flex}
 #overlay .box{width:min(100%,440px);background:#FFFDF8;border-radius:26px;padding:22px;display:flex;flex-direction:column;gap:10px}
 #overlay .num{text-align:center;font-size:22px;font-weight:700;margin-bottom:6px}
+.navbar{position:sticky;top:0;z-index:40;background:#FBF4E8;padding:calc(10px + env(safe-area-inset-top)) 16px 8px;max-width:520px;margin:0 auto}
+.navbar .in{display:grid;grid-template-columns:.8fr 1.1fr 1.1fr;gap:6px;background:#F1EADB;border-radius:18px;padding:5px}
+.navbar button{min-height:52px;border:0;border-radius:14px;background:transparent;color:#5E4A3D;font-size:17px;padding:0 4px;white-space:nowrap}
+.navbar button.on{background:#FFFDF8;color:#A8412A;font-weight:700;box-shadow:0 2px 6px rgba(110,70,40,.15)}
+.navbar:not(.hidden) ~ main.wrap{padding-top:10px}
+.daygroup{display:flex;flex-direction:column;gap:10px}
+.daygroup h3{font-family:'Jua',sans-serif;font-weight:400;font-size:22px;margin:0;color:#A8412A}
+.fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ftile{position:relative;aspect-ratio:1/1;border-radius:16px;border:1.5px solid #EBDCC4;background:#FFFDF8;overflow:hidden;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.ftile img{width:100%;height:100%;object-fit:cover;display:block}
+.ftile .pdf{font-family:'Jua',sans-serif;font-size:22px;color:#fff;background:#A8412A;border-radius:10px;padding:4px 10px}
+.ftile .fn{font-size:14px;line-height:1.3;padding:0 6px;color:#5E4A3D;text-align:center;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+#viewer{position:fixed;inset:0;z-index:55;background:#1E120A;display:none;flex-direction:column;padding:calc(10px + env(safe-area-inset-top)) 10px calc(12px + env(safe-area-inset-bottom));gap:10px}
+#viewer.open{display:flex}
+#viewer .vname{color:#fff;font-size:17px;text-align:center;overflow-wrap:anywhere}
+#vStage{flex:1;min-height:0;position:relative;overflow:hidden;touch-action:none;border-radius:10px;background:#2B1C12}
+#vZoom{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+#vZoom img,#vZoom canvas{display:block;width:100%;height:auto;background:#fff;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;pointer-events:none}
+#vZoom canvas+canvas{margin-top:8px}
+#vZoom .vwait{color:#fff;padding:40px 10px;text-align:center}
+#viewer .vbtns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:520px;width:100%;margin:0 auto}
+#viewer .vbtns .btn{min-height:56px}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;max-width:90%;padding:14px 22px;border-radius:999px;background:#3E2A21;color:#fff;font-size:18px;display:none;text-align:center}
 #toast.show{display:block}
 </style>
@@ -102,6 +124,15 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(168,65,42,.28);bo
 <div id="authMsg" class="msg" role="status"></div>
 </div>
 </main>
+
+<!-- 위쪽 탭 -->
+<nav id="mainNav" class="navbar hidden" aria-label="화면 고르기">
+<div class="in" id="navTabs">
+<button type="button" data-v="delivery" class="on">배송</button>
+<button type="button" data-v="suwan">배송일지(수완)</button>
+<button type="button" data-v="jinwol">배송일지(진월)</button>
+</div>
+</nav>
 
 <!-- 목록 -->
 <main id="listView" class="wrap hidden">
@@ -130,6 +161,19 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(168,65,42,.28);bo
 </div>
 <button id="newBtn" class="big" type="button">+ 배송 등록하기</button>
 </div>
+</main>
+
+<!-- 배송일지 파일 -->
+<main id="filesView" class="wrap hidden">
+<div class="top" style="align-items:center"><h2 id="filesTitle" style="font-size:30px">배송일지(수완)</h2></div>
+<div class="sheetcard">
+<div class="field"><label for="logDate">어느 날 배송일지인가요</label><input id="logDate" type="date"></div>
+<button id="uploadBtn" class="big" type="button">+ 사진·PDF 올리기</button>
+<input id="fileInput" type="file" accept="image/*,application/pdf,.pdf" multiple class="hidden">
+<div class="hint">사진이나 PDF를 여러 개 한꺼번에 고를 수 있어요. 눌러서 크게 보고, 두 손가락으로 확대할 수 있어요.</div>
+<div id="filesMsg" class="msg" role="status"></div>
+</div>
+<div id="fileList" style="display:flex;flex-direction:column;gap:22px"></div>
 </main>
 
 <!-- 등록 -->
@@ -175,6 +219,17 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(168,65,42,.28);bo
 <button id="ovCancel" class="btn" type="button" style="background:#F1EADB;color:#3E2A21">닫기</button>
 </div>
 </div>
+<!-- 일지 크게 보기 -->
+<div id="viewer" role="dialog" aria-modal="true" aria-labelledby="vName">
+<div id="vName" class="vname"></div>
+<div id="vStage"><div id="vZoom"></div></div>
+<div class="vbtns">
+<button id="vOut" class="btn" type="button" style="background:#FFFDF8;color:#3E2A21;font-size:24px" aria-label="축소">－</button>
+<button id="vIn" class="btn" type="button" style="background:#FFFDF8;color:#3E2A21;font-size:24px" aria-label="확대">＋</button>
+<button id="vDel" class="btn" type="button" style="background:#FBE3DD;color:#A8412A">삭제</button>
+<button id="vClose" class="btn" type="button" style="background:#E9B857;color:#3E2A21;font-weight:700">닫기</button>
+</div>
+</div>
 <div id="toast" role="status"></div>
 
 <script type="module">
@@ -212,7 +267,8 @@ function focusMark() {
   if (el) el.scrollIntoView({ block: "center", behavior: "smooth" });
 }
 function show(id) {
-  ["authView", "listView", "formView"].forEach((v) => $(v).classList.toggle("hidden", v !== id));
+  ["authView", "listView", "formView", "filesView"].forEach((v) => $(v).classList.toggle("hidden", v !== id));
+  $("mainNav").classList.toggle("hidden", !(id === "listView" || id === "filesView"));
   window.scrollTo(0, 0);
 }
 function msg(el, text, type) {
@@ -563,6 +619,187 @@ async function saveOrder(e) {
   }
 }
 
+/* ---------- 배송일지 파일 (수완·진월) ---------- */
+const LOG_TABLE = "delivery_logs", BUCKET = "delivery-logs";
+const BRANCH = { suwan: "배송일지(수완)", jinwol: "배송일지(진월)" };
+const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/";
+let page = "delivery", logs = [], logSeq = 0, viewing = null, viewSeq = 0, uploading = false;
+function goPage(v) {
+  page = v;
+  document.querySelectorAll("#navTabs button").forEach((b) => b.classList.toggle("on", b.dataset.v === v));
+  if (v === "delivery") { show("listView"); load(); return; }
+  $("filesTitle").textContent = BRANCH[v];
+  if (!$("logDate").value) $("logDate").value = ymd(new Date());
+  msg($("filesMsg"), "");
+  show("filesView"); loadLogs();
+}
+function setupError(e) {
+  const s = String(e?.message || e || "");
+  if (/delivery_logs|relation|schema cache|bucket not found/i.test(s)) return "파일 보관함이 아직 준비되지 않았어요. (Supabase 설정이 필요해요)";
+  return s;
+}
+async function loadLogs() {
+  const seq = ++logSeq, branch = page;
+  $("fileList").innerHTML = '<div class="empty">불러오는 중이에요…</div>';
+  const { data, error } = await supabase.from(LOG_TABLE).select("*").eq("user_id", user.id).eq("branch", branch)
+    .order("log_date", { ascending: false }).order("created_at", { ascending: true }).limit(300);
+  if (seq !== logSeq) return;
+  if (error) { $("fileList").innerHTML = ""; msg($("filesMsg"), "불러오지 못했어요: " + setupError(error)); return; }
+  logs = data || [];
+  if (!logs.length) { $("fileList").innerHTML = '<div class="empty">아직 올린 배송일지가 없어요.</div>'; return; }
+  const imgPaths = logs.filter((l) => l.file_type !== "pdf").map((l) => l.file_path);
+  const urls = {};
+  if (imgPaths.length) {
+    const { data: signed } = await supabase.storage.from(BUCKET).createSignedUrls(imgPaths, 3600);
+    (signed || []).forEach((x) => { if (x.signedUrl) urls[x.path] = x.signedUrl; });
+  }
+  if (seq !== logSeq) return;
+  const groups = new Map();
+  logs.forEach((l) => { if (!groups.has(l.log_date)) groups.set(l.log_date, []); groups.get(l.log_date).push(l); });
+  $("fileList").innerHTML = [...groups].map(([d, items]) => `<section class="daygroup"><h3>${esc(dateLabel(d))}</h3><div class="fgrid">${
+    items.map((l) => l.file_type === "pdf"
+      ? `<button type="button" class="ftile" data-log="${esc(l.id)}" aria-label="${esc(l.file_name)} 크게 보기"><span class="pdf">PDF</span><span class="fn">${esc(l.file_name)}</span></button>`
+      : `<button type="button" class="ftile" data-log="${esc(l.id)}" aria-label="사진 크게 보기">${urls[l.file_path] ? `<img src="${esc(urls[l.file_path])}" alt="" loading="lazy">` : `<span class="fn">사진</span>`}</button>`
+    ).join("")}</div></section>`).join("");
+}
+/* 휴대폰 사진은 크기가 커서, 글씨가 잘 보일 만큼(긴 변 2400px)만 줄여서 올려요 */
+async function shrinkImage(file) {
+  if (!/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type) || file.size < 800 * 1024) return null;
+  try {
+    const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const r = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas"); c.width = Math.round(bmp.width * r); c.height = Math.round(bmp.height * r);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise((res) => c.toBlob(res, "image/jpeg", 0.88));
+    return blob && blob.size < file.size ? blob : null;
+  } catch (e) { return null; }
+}
+async function uploadFiles(files) {
+  if (uploading || !files.length) return;
+  const date = $("logDate").value || ymd(new Date()), branch = page;
+  uploading = true; $("uploadBtn").disabled = true; msg($("filesMsg"), "");
+  let ok = 0, fail = "";
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i];
+    $("uploadBtn").textContent = `올리는 중… (${i + 1}/${files.length})`;
+    const isPdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name);
+    if (!isPdf && !/^image\//.test(f.type)) { fail = "사진이나 PDF만 올릴 수 있어요."; continue; }
+    const small = isPdf ? null : await shrinkImage(f);
+    const body = small || f, type = small ? "image/jpeg" : (isPdf ? "application/pdf" : f.type);
+    const ext = isPdf ? "pdf" : small ? "jpg" : ((f.name.match(/\.([a-z0-9]{2,5})$/i)?.[1] || "jpg").toLowerCase());
+    const path = `${user.id}/${branch}/${date}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const up = await supabase.storage.from(BUCKET).upload(path, body, { contentType: type, upsert: false });
+    if (up.error) { fail = setupError(up.error); continue; }
+    const { error } = await supabase.from(LOG_TABLE).insert({
+      user_id: user.id, branch, log_date: date, file_path: path,
+      file_name: f.name || (isPdf ? "배송일지.pdf" : "사진"), file_type: isPdf ? "pdf" : "image", file_size: body.size
+    });
+    if (error) { await supabase.storage.from(BUCKET).remove([path]); fail = setupError(error); continue; }
+    ok++;
+  }
+  uploading = false; $("uploadBtn").disabled = false; $("uploadBtn").textContent = "+ 사진·PDF 올리기";
+  if (fail) msg($("filesMsg"), (ok ? ok + "개는 올렸지만, " : "") + "올리지 못한 파일이 있어요: " + fail);
+  else toast(ok + "개 올렸어요.");
+  if (branch === page) loadLogs();
+}
+
+/* 크게 보기: 두 손가락으로 벌리기, 두 번 톡톡, ＋/－ 버튼으로 확대 */
+const zs = { s: 1, x: 0, y: 0 };
+function zoomApply() {
+  const st = $("vStage"), el = $("vZoom");
+  const W = st.clientWidth, H = st.clientHeight, cw = el.offsetWidth * zs.s, ch = el.offsetHeight * zs.s;
+  zs.x = cw <= W ? (W - cw) / 2 : Math.min(0, Math.max(W - cw, zs.x));
+  zs.y = ch <= H ? (H - ch) / 2 : Math.min(0, Math.max(H - ch, zs.y));
+  el.style.transform = `translate(${zs.x}px,${zs.y}px) scale(${zs.s})`;
+}
+function zoomAt(ns, cx, cy) {
+  ns = Math.min(6, Math.max(1, ns));
+  zs.x = cx - (cx - zs.x) * (ns / zs.s); zs.y = cy - (cy - zs.y) * (ns / zs.s); zs.s = ns; zoomApply();
+}
+function zoomBy(f) { const st = $("vStage"); zoomAt(zs.s * f, st.clientWidth / 2, st.clientHeight / 2); }
+function zoomReset() { zs.s = 1; zs.x = 0; zs.y = 0; $("vZoom").style.width = $("vStage").clientWidth + "px"; zoomApply(); }
+function initZoom() {
+  const st = $("vStage"), pts = new Map();
+  let last = null, lastTap = 0;
+  const local = (e) => { const r = st.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  const pinch = () => { const [a, b] = [...pts.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+  st.addEventListener("pointerdown", (e) => {
+    st.setPointerCapture(e.pointerId); pts.set(e.pointerId, local(e));
+    last = pts.size === 2 ? pinch() : local(e);
+    if (pts.size === 1) {
+      const now = Date.now();
+      if (now - lastTap < 300) { const p = local(e); zoomAt(zs.s > 1.2 ? 1 : 2.5, p.x, p.y); lastTap = 0; } else lastTap = now;
+    }
+  });
+  st.addEventListener("pointermove", (e) => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, local(e));
+    if (pts.size >= 2) {
+      const p = pinch();
+      zs.x += p.x - last.x; zs.y += p.y - last.y;
+      zoomAt(zs.s * (p.d / (last.d || p.d)), p.x, p.y); last = p;
+    } else {
+      const p = local(e);
+      if (Math.abs(p.x - last.x) + Math.abs(p.y - last.y) > 6) lastTap = 0;
+      zs.x += p.x - last.x; zs.y += p.y - last.y; zoomApply(); last = p;
+    }
+  });
+  const up = (e) => { pts.delete(e.pointerId); last = pts.size ? (pts.size === 2 ? pinch() : [...pts.values()][0]) : null; };
+  st.addEventListener("pointerup", up); st.addEventListener("pointercancel", up);
+  st.addEventListener("wheel", (e) => { e.preventDefault(); const p = local(e); zoomAt(zs.s * (e.deltaY < 0 ? 1.15 : 1 / 1.15), p.x, p.y); }, { passive: false });
+  window.addEventListener("resize", () => { if ($("viewer").classList.contains("open")) zoomReset(); });
+}
+let pdfLib = null;
+async function renderPdf(url, box, seq) {
+  if (!pdfLib) { pdfLib = await import(PDFJS + "pdf.min.mjs"); pdfLib.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.mjs"; }
+  const doc = await pdfLib.getDocument({ url }).promise;
+  const target = Math.min(2400, $("vStage").clientWidth * (window.devicePixelRatio || 1) * 2.5);
+  box.innerHTML = "";
+  for (let i = 1; i <= Math.min(doc.numPages, 40); i++) {
+    if (seq !== viewSeq) return;
+    const pg = await doc.getPage(i), base = pg.getViewport({ scale: 1 });
+    const vp = pg.getViewport({ scale: target / base.width });
+    const c = document.createElement("canvas"); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+    box.appendChild(c);
+    await pg.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+    zoomApply();
+  }
+}
+async function openLog(l) {
+  const seq = ++viewSeq;
+  viewing = l;
+  $("vName").textContent = `${dateLabel(l.log_date)} · ${l.file_name}`;
+  $("vZoom").innerHTML = '<div class="vwait">불러오는 중이에요…</div>';
+  $("viewer").classList.add("open"); zoomReset();
+  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(l.file_path, 3600);
+  if (seq !== viewSeq) return;
+  if (error || !data?.signedUrl) { $("vZoom").innerHTML = '<div class="vwait">파일을 열지 못했어요.</div>'; return; }
+  if (l.file_type === "pdf") {
+    try { await renderPdf(data.signedUrl, $("vZoom"), seq); }
+    catch (e) {
+      if (seq === viewSeq) $("vZoom").innerHTML = `<div class="vwait">PDF를 여기서 보여주지 못했어요.<br><br><a class="btn big" style="padding:0 28px;display:inline-flex" href="${esc(data.signedUrl)}" target="_blank" rel="noopener">PDF 따로 열기</a></div>`;
+    }
+  } else {
+    const img = new Image(); img.alt = l.file_name;
+    img.onload = () => {
+      if (seq !== viewSeq) return;
+      const st = $("vStage");   /* 처음엔 사진 전체가 한 화면에 보이게 */
+      $("vZoom").style.width = Math.min(st.clientWidth, st.clientHeight * img.naturalWidth / img.naturalHeight) + "px"; zoomApply();
+    };
+    img.onerror = () => { if (seq === viewSeq) $("vZoom").innerHTML = '<div class="vwait">사진을 열지 못했어요.</div>'; };
+    img.src = data.signedUrl;
+    $("vZoom").innerHTML = ""; $("vZoom").appendChild(img);
+  }
+}
+function closeViewer() { viewSeq++; $("viewer").classList.remove("open"); $("vZoom").innerHTML = ""; viewing = null; }
+async function deleteLog() {
+  const l = viewing; if (!l || !window.confirm("이 파일을 삭제할까요?")) return;
+  const { error } = await supabase.from(LOG_TABLE).delete().eq("id", l.id).eq("user_id", user.id);
+  if (error) { toast("삭제하지 못했어요: " + error.message); return; }
+  await supabase.storage.from(BUCKET).remove([l.file_path]);
+  closeViewer(); toast("삭제했어요."); loadLogs();
+}
+
 /* ---------- 연결 ---------- */
 (function init() {
   $("fSpecific").innerHTML = Array.from({ length: 36 }, (_, i) => {
@@ -612,6 +849,16 @@ async function saveOrder(e) {
   });
   $("fTel").addEventListener("input", () => { $("fTel").value = fmtPhone($("fTel").value); });
 
+  $("navTabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (b) goPage(b.dataset.v); });
+  $("uploadBtn").addEventListener("click", () => $("fileInput").click());
+  $("fileInput").addEventListener("change", () => { const fs = [...$("fileInput").files]; $("fileInput").value = ""; uploadFiles(fs); });
+  $("fileList").addEventListener("click", (e) => { const b = e.target.closest("[data-log]"); if (!b) return; const l = logs.find((x) => String(x.id) === b.dataset.log); if (l) openLog(l); });
+  $("vClose").addEventListener("click", closeViewer);
+  $("vDel").addEventListener("click", deleteLog);
+  $("vIn").addEventListener("click", () => zoomBy(1.6));
+  $("vOut").addEventListener("click", () => zoomBy(1 / 1.6));
+  initZoom();
+
   $("ovCancel").addEventListener("click", () => $("overlay").classList.remove("open"));
   $("overlay").addEventListener("click", (e) => { if (e.target === $("overlay")) $("overlay").classList.remove("open"); });
 
@@ -619,7 +866,7 @@ async function saveOrder(e) {
     const next = session?.user || null;
     if (next?.id === user?.id) return;
     user = next;
-    if (user) { editMode = false; const mk = getMark(); if (mk && mk.date) { $("viewDate").value = mk.date; wantScroll = true; } show("listView"); load(); } else { orders = []; show("authView"); }
+    if (user) { editMode = false; page = "delivery"; document.querySelectorAll("#navTabs button").forEach((b) => b.classList.toggle("on", b.dataset.v === "delivery")); const mk = getMark(); if (mk && mk.date) { $("viewDate").value = mk.date; wantScroll = true; } show("listView"); load(); } else { orders = []; show("authView"); }
   });
   supabase.auth.getSession().then(({ data }) => {
     if (!data.session && !user) show("authView");
